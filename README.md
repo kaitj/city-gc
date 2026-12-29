@@ -38,9 +38,18 @@ Pushes to `main` deploy to GitHub Pages through `.github/workflows/deploy.yml`. 
 
 The workflow sets `BASE_PATH` to the site's path. Build internal links with `resolve` from `$app/paths` so they work under it.
 
-## Mississauga schedule data
+## Adding a city
 
-The schedule is in `src/lib/cities/mississauga/schedule.ts`. Its tests compare it with dates taken from the Region of Peel and Circular Materials collection calendars, saved in `fixtures/official.json`. It covers 2026-01-01 to 2027-09-30, but recycling is only checked for 2026. Recycling dates in 2027 are projected from the alternating pattern and Peel's holiday shifts. The City of Mississauga takes over collection on 2027-10-01.
+A city is data in `src/lib/cities/<name>/config.ts`, typed as `City` in `src/lib/cities/types.ts`:
+
+- `timeZone`: decides what day it is.
+- `versions`: schedules in date order. Each has `rules` (every N weeks from an `anchor` date, or explicit `dates`), `exceptions` for holidays, and a `zones` name.
+- `zoneSets`: the collection days and groups residents choose from, per `zones` name.
+- `colours` and `attribution`.
+
+Add it to `published` in `src/lib/cities/index.ts`, which `cities.spec.ts` checks. A new kind of stream also needs a name and a one-letter mark in `src/lib/messages.ts`.
+
+`VITE_MOCK_CITY=1 npm run dev` adds a made-up second city, to check shared code against different rules.
 
 ## Data attribution
 

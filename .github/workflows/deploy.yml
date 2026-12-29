@@ -27,6 +27,7 @@ jobs:
       - run: npm run test:unit -- --run
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test
+      - run: npx playwright test -c playwright.mock.config.ts
       - id: pages
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         uses: actions/configure-pages@v6

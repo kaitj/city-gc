@@ -4,7 +4,8 @@ const streams: Record<StreamId, string> = {
 	garbage: 'Garbage',
 	recycling: 'Recycling',
 	organics: 'Organics',
-	yardwaste: 'Yard waste'
+	yardwaste: 'Yard waste',
+	bulk: 'Bulk items'
 };
 
 // Short marks for the month view, so streams do not rely on colour alone.
@@ -12,7 +13,8 @@ const marks: Record<StreamId, string> = {
 	garbage: 'G',
 	recycling: 'R',
 	organics: 'O',
-	yardwaste: 'Y'
+	yardwaste: 'Y',
+	bulk: 'B'
 };
 
 export const messages = {
@@ -26,6 +28,8 @@ export const messages = {
 	movedFrom: (streams: string, date: string) => `${streams} moved from ${date}`,
 	past: 'Earlier this week',
 	cancel: 'Cancel',
+	chooseCity: 'Choose your city',
+	changeCity: 'Change city',
 	zonesChange: (date: string) => `Collection zones change on ${date}.`,
 	chooseNewZone: 'Choose your new zone',
 	needsScript: 'Turn on JavaScript to see your collection schedule.',

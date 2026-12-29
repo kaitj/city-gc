@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { resolve } from '$app/paths';
+	import { hasCityChoice } from '#lib/cities/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import type { City } from '#lib/cities/types.js';
@@ -66,6 +68,9 @@
 
 <main bind:this={main} class="mx-auto flex max-w-xl flex-col gap-4 p-4">
 	<h1 class="text-2xl font-bold">{messages.title(city.name)}</h1>
+	{#if hasCityChoice}
+		<a class="text-sm underline" href={resolve('/')}>{messages.changeCity}</a>
+	{/if}
 	<noscript><p>{messages.needsScript}</p></noscript>
 
 	{#if today}
