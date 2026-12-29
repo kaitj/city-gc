@@ -32,9 +32,17 @@ npm run dev
 
 Add UI components with `npx shadcn-svelte@latest add <name>`.
 
+## Calendars and offline use
+
+The build writes one `.ics` file per zone, at `<city>/calendar/<zone set>-<day>-<group>.ics`. Subscribed calendars pick up schedule changes after the next deployment. Keep old zone sets in the config for a while after a change, or subscribed addresses stop working.
+
+A service worker in `src/service-worker/` keeps visited sites working offline.
+
 ## Deployment
 
 Pushes to `main` deploy to GitHub Pages through `.github/workflows/deploy.yml`. In the repository settings, set **Pages > Build and deployment > Source** to **GitHub Actions** once.
+
+The site is meant to be served as a project page under a custom domain, at `jasonkai.com/city-gc/`. The parent site must not have its own `city-gc` folder.
 
 The workflow sets `BASE_PATH` to the site's path. Build internal links with `resolve` from `$app/paths` so they work under it.
 

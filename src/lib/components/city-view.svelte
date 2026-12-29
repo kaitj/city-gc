@@ -11,6 +11,7 @@
 	import type { LocalDate, Zone, ZoneSelection } from '#lib/core/types.js';
 	import { fullDate, weekdayName } from '#lib/format.js';
 	import { messages } from '#lib/messages.js';
+	import CalendarLinks from './calendar-links.svelte';
 	import MonthView from './month-view.svelte';
 	import ThisWeek from './this-week.svelte';
 	import UpcomingList from './upcoming-list.svelte';
@@ -25,7 +26,7 @@
 	let editing = $state<string>();
 	let main = $state<HTMLElement>();
 
-	const storageKey = $derived(`zone:${city.id}`);
+	const storageKey = $derived(`city-gc:zone:${city.id}`);
 	// The list looks 8 weeks ahead, so ask for a new zone set that far in advance.
 	const zoneSets = $derived(today ? getZoneSets(city.versions, today, 56) : []);
 	const zone = $derived(zoneSets[0] && selection[zoneSets[0].zoneSet]);
@@ -115,6 +116,20 @@
 					<MonthView {city} {selection} {today} />
 				</Tabs.Content>
 			</Tabs.Root>
+
+			{#each zoneSets as set, index (set.zoneSet)}
+				{const chosen = $derived(selection[set.zoneSet])}
+				{#if chosen}
+					<CalendarLinks
+						cityId={city.id}
+						zoneSet={set.zoneSet}
+						zone={chosen}
+						title={index === 0
+							? messages.addToCalendar
+							: messages.addNewCalendar(fullDate(set.from))}
+					/>
+				{/if}
+			{/each}
 
 			{#if validTo}
 				<p class="text-sm text-muted-foreground">

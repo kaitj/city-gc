@@ -5,7 +5,7 @@ test('pick a city and switch to another', async ({ page, context }) => {
 	await expect(page.getByRole('heading', { name: 'Choose your city' })).toBeVisible();
 
 	await page.getByRole('link', { name: 'Testville' }).click();
-	await expect(page).toHaveURL(/\/city-gc\/testville$/);
+	await expect(page).toHaveURL(/\/city-gc\/testville\/$/);
 	// Lookup also works for a city without groups.
 	await context.grantPermissions(['geolocation']);
 	await context.setGeolocation({ latitude: 49.05, longitude: -122.95 });
@@ -17,6 +17,6 @@ test('pick a city and switch to another', async ({ page, context }) => {
 
 	await page.getByRole('link', { name: 'Change city' }).click();
 	await page.getByRole('link', { name: 'Mississauga' }).click();
-	await expect(page).toHaveURL(/\/city-gc\/mississauga$/);
+	await expect(page).toHaveURL(/\/city-gc\/mississauga\/$/);
 	await expect(page.getByRole('heading', { name: 'Choose your collection zone' })).toBeVisible();
 });

@@ -5,7 +5,7 @@ test.use({ timezoneId: 'America/Toronto' });
 test('choose a zone and see the schedule', async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-29T12:00:00-05:00'));
 	await page.goto('./');
-	await expect(page).toHaveURL(/\/city-gc\/mississauga$/);
+	await expect(page).toHaveURL(/\/city-gc\/mississauga\/$/);
 
 	await page.getByRole('radio', { name: 'Monday' }).click();
 	await expect(page.getByRole('radio', { name: /Group A.*Garbage on Mon, Jan 4/ })).toBeVisible();

@@ -13,7 +13,7 @@
 	<ul class="flex flex-col gap-2">
 		{#each Object.values(cities) as city (city.id)}
 			<li>
-				<a class="underline" href={resolve('/[city]', { city: city.id })}>{city.name}</a>
+				<a class="underline" href="{resolve('/[city]', { city: city.id })}/">{city.name}</a>
 			</li>
 		{/each}
 	</ul>
