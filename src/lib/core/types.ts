@@ -71,3 +71,18 @@ export interface Pickup {
 	scheduled: LocalDate;
 	streams: StreamId[];
 }
+
+/** The choices a resident has within one zone set. */
+export interface ZoneOptions {
+	days: Weekday[];
+	groups?: string[];
+	/** Where residents can look up their zone. */
+	lookupUrl: string;
+}
+
+export interface PickupDay {
+	date: LocalDate;
+	streams: StreamId[];
+	/** The streams that were shifted onto this date. */
+	moved: { from: LocalDate; streams: StreamId[] }[];
+}

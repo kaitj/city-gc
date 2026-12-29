@@ -1,5 +1,13 @@
-import { fromDayNumber, toDayNumber, weekdayOf, weekNumber } from './dates';
-import type { LocalDate, Pickup, ScheduleVersion, StreamRule, Zone, ZoneSelection } from './types';
+import { addDays, fromDayNumber, toDayNumber, weekdayOf, weekNumber } from './dates';
+import type {
+	LocalDate,
+	Pickup,
+	PickupDay,
+	ScheduleVersion,
+	StreamRule,
+	Zone,
+	ZoneSelection
+} from './types';
 
 /**
  * Pickups that happen from `from` to `to` inclusive, oldest first.
@@ -65,23 +73,100 @@ export function getPickups(
 	);
 }
 
-/**
- * Everything collected on the first pickup date on or after `today`, looking up to
- * `horizonDays` ahead.
- */
+/** Like {@link getPickups}, with everything collected on one date combined. */
+export function getPickupDays(
+	versions: ScheduleVersion[],
+	selection: ZoneSelection,
+	from: LocalDate,
+	to: LocalDate
+): PickupDay[] {
+	const days: PickupDay[] = [];
+	for (const { date, scheduled, streams } of getPickups(versions, selection, from, to)) {
+		let day = days.at(-1);
+		if (day?.date !== date) days.push((day = { date, streams: [], moved: [] }));
+		day.streams = [...new Set([...day.streams, ...streams])];
+		if (scheduled !== date) day.moved.push({ from: scheduled, streams });
+	}
+	return days;
+}
+
+/** The first day with a pickup on or after `today`, looking up to `horizonDays` ahead. */
 export function getNextPickup(
 	versions: ScheduleVersion[],
 	selection: ZoneSelection,
 	today: LocalDate,
 	horizonDays = 60
-): Pick<Pickup, 'date' | 'streams'> | undefined {
-	const to = fromDayNumber(toDayNumber(today) + horizonDays);
-	const pickups = getPickups(versions, selection, today, to);
-	if (pickups.length === 0) return undefined;
+): PickupDay | undefined {
+	return getPickupDays(versions, selection, today, addDays(today, horizonDays))[0];
+}
 
-	const { date } = pickups[0];
-	const streams = pickups.filter((p) => p.date === date).flatMap((p) => p.streams);
-	return { date, streams: [...new Set(streams)] };
+/**
+ * Every pickup day in the Monday-based week of the next pickup, including days already
+ * past, since shifts can split one week's collection over several dates.
+ */
+export function getPickupWeek(
+	versions: ScheduleVersion[],
+	selection: ZoneSelection,
+	today: LocalDate
+): PickupDay[] {
+	const next = getNextPickup(versions, selection, today);
+	if (!next) return [];
+	const monday = mondayOf(next.date);
+	return getPickupDays(versions, selection, monday, addDays(monday, 6));
+}
+
+/**
+ * What tells a weekday's groups apart: for each group, the days and streams that not
+ * every group has. Compares next week, or the rest of this one when the schedule ends.
+ */
+export function getGroupDifferences(
+	versions: ScheduleVersion[],
+	zoneSet: string,
+	day: Zone['day'],
+	groups: string[],
+	today: LocalDate
+): Record<string, Pick<PickupDay, 'date' | 'streams'>[]> {
+	const compare = (from: LocalDate, to: LocalDate) =>
+		groups.map((group) => getPickupDays(versions, { [zoneSet]: { day, group } }, from, to));
+
+	const nextMonday = addDays(mondayOf(today), 7);
+	let weeks = compare(nextMonday, addDays(nextMonday, 6));
+	if (weeks.every((week) => week.length === 0)) {
+		weeks = compare(today, addDays(nextMonday, -1));
+	}
+
+	const collected = weeks.map((week) => new Set(week.flatMap((d) => d.streams)));
+	const own = (stream: string) => !collected.every((streams) => streams.has(stream));
+
+	return Object.fromEntries(
+		groups.map((group, index) => [
+			group,
+			weeks[index]
+				.map(({ date, streams }) => ({ date, streams: streams.filter(own) }))
+				.filter((d) => d.streams.length > 0)
+		])
+	);
+}
+
+/** The zone sets in use from `today` for `horizonDays`, in order, and when each applies. */
+export function getZoneSets(
+	versions: ScheduleVersion[],
+	today: LocalDate,
+	horizonDays: number
+): { zoneSet: string; from: LocalDate }[] {
+	const until = addDays(today, horizonDays);
+	const current = versions.filter((v) => v.validTo === undefined || v.validTo >= today);
+	// Once every version has ended, the last one is still the resident's.
+	const used = current.length
+		? current.filter((v, i) => i === 0 || v.validFrom <= until)
+		: versions.slice(-1);
+	return used
+		.filter((v, i) => used.findIndex((other) => other.zones === v.zones) === i)
+		.map((v) => ({ zoneSet: v.zones, from: v.validFrom > today ? v.validFrom : today }));
+}
+
+function mondayOf(date: LocalDate): LocalDate {
+	return addDays(date, 1 - weekdayOf(toDayNumber(date)));
 }
 
 function occursOn(

@@ -37,3 +37,23 @@ export function todayIn(timeZone: string, now: Date = new Date()): LocalDate {
 	const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)!.value;
 	return `${part('year')}-${part('month')}-${part('day')}`;
 }
+
+export function addDays(date: LocalDate, days: number): LocalDate {
+	return fromDayNumber(toDayNumber(date) + days);
+}
+
+/** `month` is `YYYY-MM`. */
+export function addMonths(month: string, count: number): string {
+	const [year, number] = month.split('-').map(Number);
+	return new Date(Date.UTC(year, number - 1 + count, 1)).toISOString().slice(0, 7);
+}
+
+/** A month as Sunday-first weeks, with `null` for cells outside the month. */
+export function monthGrid(month: string): (LocalDate | null)[][] {
+	const first = toDayNumber(`${month}-01`);
+	const length = toDayNumber(`${addMonths(month, 1)}-01`) - first;
+	const cells: (LocalDate | null)[] = Array(weekdayOf(first) % 7).fill(null);
+	for (let day = 0; day < length; day++) cells.push(fromDayNumber(first + day));
+	while (cells.length % 7) cells.push(null);
+	return Array.from({ length: cells.length / 7 }, (_, i) => cells.slice(i * 7, i * 7 + 7));
+}

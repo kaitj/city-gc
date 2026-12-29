@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { todayIn, toDayNumber, weekdayOf } from './dates';
-import { getNextPickup, getPickups } from './schedule';
+import {
+	getGroupDifferences,
+	getNextPickup,
+	getPickups,
+	getPickupWeek,
+	getZoneSets
+} from './schedule';
 import type { ScheduleVersion, ZoneSelection } from './types';
 
 // Made-up schedule: organics weekly, garbage and recycling alternating by group.
@@ -149,18 +155,97 @@ describe('getNextPickup', () => {
 	it('combines pickups that shifts put on one date', () => {
 		const version: ScheduleVersion = {
 			...base,
-			rules: [{ stream: 'bulk', dates: ['2026-03-02', '2026-03-03'] }],
+			rules: [
+				{ stream: 'bulk', dates: ['2026-03-02', '2026-03-03'] },
+				{ stream: 'organics', dates: ['2026-03-03'] }
+			],
 			exceptions: [{ from: '2026-03-02', to: '2026-03-03' }]
 		};
-		version.rules.push({ stream: 'organics', dates: ['2026-03-03'] });
 		expect(getNextPickup([version], mondayA, '2026-03-02')).toEqual({
 			date: '2026-03-03',
-			streams: ['bulk', 'organics']
+			streams: ['bulk', 'organics'],
+			moved: [{ from: '2026-03-02', streams: ['bulk'] }]
 		});
 	});
 
 	it('returns nothing once every version has ended', () => {
 		const ended = { ...base, validTo: '2026-03-31' };
 		expect(getNextPickup([ended], mondayA, '2026-04-01')).toBeUndefined();
+	});
+});
+
+describe('getPickupWeek', () => {
+	const split = {
+		...base,
+		exceptions: [{ from: '2026-03-02', to: '2026-03-03', streams: ['garbage'] }]
+	};
+
+	it('includes earlier days of the week that still has a pickup', () => {
+		expect(getPickupWeek([split], mondayA, '2026-03-03').map((d) => d.date)).toEqual([
+			'2026-03-02',
+			'2026-03-03'
+		]);
+	});
+
+	it('moves to the next week once nothing is left in this one', () => {
+		expect(getPickupWeek([split], mondayA, '2026-03-04').map((d) => d.date)).toEqual([
+			'2026-03-09'
+		]);
+	});
+});
+
+describe('getGroupDifferences', () => {
+	const differences = (version: ScheduleVersion, today: string) =>
+		getGroupDifferences([version], 'old', 1, ['A', 'B'], today);
+
+	it('compares next week and dates each differing stream', () => {
+		const version = {
+			...base,
+			rules: [
+				...base.rules,
+				{ stream: 'yard', group: 'A', intervalWeeks: 1, anchor: '2026-03-02' }
+			],
+			exceptions: [{ from: '2026-03-09', to: '2026-03-10', streams: ['yard'] }]
+		};
+		expect(differences(version, '2026-03-03')).toEqual({
+			A: [
+				{ date: '2026-03-09', streams: ['recycling'] },
+				{ date: '2026-03-10', streams: ['yard'] }
+			],
+			B: [{ date: '2026-03-09', streams: ['garbage'] }]
+		});
+	});
+
+	it('falls back to this week when the schedule ends', () => {
+		expect(differences({ ...base, validTo: '2026-03-08' }, '2026-03-02')).toEqual({
+			A: [{ date: '2026-03-02', streams: ['garbage'] }],
+			B: [{ date: '2026-03-02', streams: ['recycling'] }]
+		});
+	});
+});
+
+describe('getZoneSets', () => {
+	const versions: ScheduleVersion[] = [
+		{ ...base, validTo: '2026-03-31' },
+		{ ...base, validFrom: '2026-04-01', zones: 'new' }
+	];
+
+	it('adds the next zone set once it comes within the horizon', () => {
+		expect(getZoneSets(versions, '2026-01-10', 30)).toEqual([
+			{ zoneSet: 'old', from: '2026-01-10' }
+		]);
+		expect(getZoneSets(versions, '2026-03-10', 30)).toEqual([
+			{ zoneSet: 'old', from: '2026-03-10' },
+			{ zoneSet: 'new', from: '2026-04-01' }
+		]);
+	});
+
+	it('drops ended versions but keeps the last one', () => {
+		expect(getZoneSets(versions, '2026-04-02', 30)).toEqual([
+			{ zoneSet: 'new', from: '2026-04-02' }
+		]);
+		expect(getZoneSets([versions[0]], '2027-01-01', 30)).toEqual([
+			{ zoneSet: 'old', from: '2027-01-01' }
+		]);
 	});
 });

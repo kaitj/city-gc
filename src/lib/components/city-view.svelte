@@ -1,0 +1,128 @@
+<script lang="ts">
+	import { onMount, tick } from 'svelte';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Tabs from '#lib/components/ui/tabs/index.js';
+	import type { City } from '#lib/cities/types.js';
+	import { todayIn } from '#lib/core/dates.js';
+	import { getZoneSets } from '#lib/core/schedule.js';
+	import { parseSelection } from '#lib/core/selection.js';
+	import type { LocalDate, Zone, ZoneSelection } from '#lib/core/types.js';
+	import { fullDate, weekdayName } from '#lib/format.js';
+	import { messages } from '#lib/messages.js';
+	import MonthView from './month-view.svelte';
+	import ThisWeek from './this-week.svelte';
+	import UpcomingList from './upcoming-list.svelte';
+	import ZonePicker from './zone-picker.svelte';
+
+	let { city }: { city: City } = $props();
+
+	// Unset until mounted: the prerendered page must not bake in the build date.
+	let today = $state<LocalDate>();
+	let selection = $state<ZoneSelection>({});
+	/** The zone set being picked while a schedule is otherwise on screen. */
+	let editing = $state<string>();
+	let main = $state<HTMLElement>();
+
+	const storageKey = $derived(`zone:${city.id}`);
+	// The list looks 8 weeks ahead, so ask for a new zone set that far in advance.
+	const zoneSets = $derived(today ? getZoneSets(city.versions, today, 56) : []);
+	const zone = $derived(zoneSets[0] && selection[zoneSets[0].zoneSet]);
+	const missing = $derived(zoneSets.find((set) => !selection[set.zoneSet]));
+	const picking = $derived(zone ? zoneSets.find((set) => set.zoneSet === editing) : zoneSets[0]);
+	const validTo = $derived(city.versions.at(-1)!.validTo);
+
+	onMount(() => {
+		const refresh = () => (today = todayIn(city.timeZone));
+		refresh();
+		try {
+			selection = parseSelection(localStorage.getItem(storageKey), city.zoneSets);
+		} catch {
+			// Storage can be blocked. The choice then lasts for this visit.
+		}
+		// For a page left open past midnight.
+		const timer = setInterval(refresh, 60_000);
+		return () => clearInterval(timer);
+	});
+
+	/** Opens or closes the picker, and moves focus to what replaced the used control. */
+	async function show(zoneSet: string | undefined) {
+		editing = zoneSet;
+		await tick();
+		main?.querySelector<HTMLElement>('[data-focus]')?.focus();
+	}
+
+	function choose(zoneSet: string, chosen: Zone) {
+		selection = { ...selection, [zoneSet]: chosen };
+		try {
+			localStorage.setItem(storageKey, JSON.stringify(selection));
+		} catch {
+			// As above.
+		}
+		show(undefined);
+	}
+</script>
+
+<svelte:document onvisibilitychange={() => (today = todayIn(city.timeZone))} />
+
+<main bind:this={main} class="mx-auto flex max-w-xl flex-col gap-4 p-4">
+	<h1 class="text-2xl font-bold">{messages.title(city.name)}</h1>
+	<noscript><p>{messages.needsScript}</p></noscript>
+
+	{#if today}
+		{#if picking}
+			{#key picking.zoneSet}
+				<ZonePicker
+					{city}
+					zoneSet={picking.zoneSet}
+					today={picking.from}
+					onchoose={(chosen) => choose(picking.zoneSet, chosen)}
+					oncancel={zone ? () => show(undefined) : undefined}
+				/>
+			{/key}
+		{:else if zone}
+			<p class="flex items-center gap-2 text-sm">
+				{messages.yourZone(weekdayName(zone.day), zone.group)}
+				<Button variant="link" size="sm" onclick={() => show(zoneSets[0].zoneSet)}>
+					{messages.changeZone}
+				</Button>
+			</p>
+
+			{#if missing}
+				<p class="flex flex-wrap items-center gap-2 text-sm">
+					{messages.zonesChange(fullDate(missing.from))}
+					<Button variant="outline" size="sm" onclick={() => show(missing.zoneSet)}>
+						{messages.chooseNewZone}
+					</Button>
+				</p>
+			{/if}
+
+			<ThisWeek {city} {selection} {today} />
+
+			<Tabs.Root value="list">
+				<Tabs.List>
+					<Tabs.Trigger value="list">{messages.listTab}</Tabs.Trigger>
+					<Tabs.Trigger value="month">{messages.monthTab}</Tabs.Trigger>
+				</Tabs.List>
+				<Tabs.Content value="list">
+					<UpcomingList {city} {selection} {today} />
+				</Tabs.Content>
+				<Tabs.Content value="month">
+					<MonthView {city} {selection} {today} />
+				</Tabs.Content>
+			</Tabs.Root>
+
+			{#if validTo}
+				<p class="text-sm text-muted-foreground">
+					{messages.publishedThrough(fullDate(validTo))}
+				</p>
+			{/if}
+		{/if}
+	{/if}
+
+	<footer class="text-xs text-muted-foreground">
+		{messages.sources}
+		{#each city.attribution as source (source.url)}
+			<a class="mr-2 underline" href={source.url} rel="external">{source.label}</a>
+		{/each}
+	</footer>
+</main>
