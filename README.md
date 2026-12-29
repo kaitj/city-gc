@@ -38,6 +38,10 @@ Pushes to `main` deploy to GitHub Pages through `.github/workflows/deploy.yml`. 
 
 The workflow sets `BASE_PATH` to the site's path. Build internal links with `resolve` from `$app/paths` so they work under it.
 
+## Mississauga schedule data
+
+The schedule is in `src/lib/cities/mississauga/schedule.ts`. Its tests compare it with dates taken from the Region of Peel and Circular Materials collection calendars, saved in `fixtures/official.json`. It covers 2026-01-01 to 2027-09-30, but recycling is only checked for 2026. Recycling dates in 2027 are projected from the alternating pattern and Peel's holiday shifts. The City of Mississauga takes over collection on 2027-10-01.
+
 ## Data attribution
 
 Mississauga collection zone data is published by the Region of Peel, under the [Open Data Licence for The Regional Municipality of Peel](https://data.peelregion.ca/pages/license).
