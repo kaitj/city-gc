@@ -8,6 +8,7 @@
 	import type { LocalDate, Weekday, Zone } from '#lib/core/types.js';
 	import { shortDate, weekdayName } from '#lib/format.js';
 	import { messages } from '#lib/messages.js';
+	import ZoneLookup from './zone-lookup.svelte';
 
 	let {
 		city,
@@ -43,6 +44,10 @@
 		<Card.Title><h2 tabindex="-1" data-focus>{messages.chooseZone}</h2></Card.Title>
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
+		{#if city.lookup?.areas[zoneSet]}
+			<ZoneLookup lookup={city.lookup} {zoneSet} {options} {onchoose} />
+		{/if}
+
 		<div class="flex flex-col gap-2">
 			<span class="font-medium">{messages.day}</span>
 			<ToggleGroup.Root

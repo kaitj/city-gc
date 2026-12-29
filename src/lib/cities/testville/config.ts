@@ -24,6 +24,30 @@ export const testville: City = {
 	zoneSets: {
 		town: { days: [1, 2, 3, 4, 5], lookupUrl: 'https://example.com/lookup' }
 	},
+	lookup: {
+		bounds: [-124, 48, -122, 50],
+		// One square per day, side by side.
+		areas: {
+			town: async () =>
+				([1, 2, 3, 4, 5] as const).map((day) => {
+					const west = -123.5 + day / 10;
+					return {
+						day,
+						polygons: [
+							[
+								[
+									[west, 49],
+									[west + 0.1, 49],
+									[west + 0.1, 49.1],
+									[west, 49.1],
+									[west, 49]
+								]
+							]
+						]
+					};
+				})
+		}
+	},
 	colours: {
 		garbage: 'bg-zinc-600',
 		recycling: 'bg-blue-600',

@@ -48,5 +48,21 @@ export const messages = {
 	lookup: 'Not sure? Look up your address on the official calendar.',
 	yourZone: (day: string, group?: string) => (group ? `${day}, group ${group}` : day),
 	changeZone: 'Change',
-	sources: 'Schedule data:'
+	sources: 'Schedule data:',
+	address: 'Your address',
+	search: 'Search',
+	useLocation: 'Use my location',
+	searching: 'Searching…',
+	searchPrivacy:
+		'Searching sends the address to OpenStreetMap. Your location stays on this device.',
+	searchCredit: '© OpenStreetMap contributors',
+	found: (zone: string) => `Zone found: ${zone}`,
+	useZone: 'Use this zone',
+	inexact: 'This is only an approximate position. Check the zone before using it.',
+	boundary: 'Homes near a zone boundary can differ. You can also choose below.',
+	addressNotFound: 'That address was not found.',
+	outsideZones: 'That place is not in a collection zone. Choose your zone below.',
+	zonesFailed: 'Zone data did not load. Reload the page, or choose your zone below.',
+	searchFailed: 'The search did not work. Try again, or choose your zone below.',
+	locationFailed: 'Your location is not available. Search for your address instead.'
 };

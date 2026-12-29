@@ -38,6 +38,18 @@ describe.each(allCities)('$name', (city) => {
 		}
 	});
 
+	it('has lookup areas that match its zones', async () => {
+		for (const [zoneSet, load] of Object.entries(city.lookup?.areas ?? {})) {
+			const options = city.zoneSets[zoneSet];
+			expect(options).toBeDefined();
+			for (const area of await load()) {
+				expect(options.days).toContain(area.day);
+				if (options.groups) expect(options.groups).toContain(area.group);
+				else expect(area.group).toBeUndefined();
+			}
+		}
+	});
+
 	it('has pickups for every zone', () => {
 		for (const version of city.versions) {
 			const { days, groups } = city.zoneSets[version.zones];

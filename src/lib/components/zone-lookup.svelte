@@ -1,0 +1,137 @@
+<script lang="ts">
+	import { Button } from '#lib/components/ui/button/index.js';
+	import type { City } from '#lib/cities/types.js';
+	import { findZone, withinBounds } from '#lib/core/geo.js';
+	import { isCompleteZone } from '#lib/core/selection.js';
+	import type { Zone, ZoneOptions } from '#lib/core/types.js';
+	import { weekdayName } from '#lib/format.js';
+	import { geocode, TIMEOUT_MS, type Place } from '#lib/geocode.js';
+	import { messages } from '#lib/messages.js';
+
+	let {
+		lookup,
+		zoneSet,
+		options,
+		onchoose
+	}: {
+		lookup: NonNullable<City['lookup']>;
+		zoneSet: string;
+		options: ZoneOptions;
+		onchoose: (zone: Zone) => void;
+	} = $props();
+
+	// A device position less certain than this is shown as approximate.
+	const ACCURATE_METRES = 50;
+
+	const inputId = $props.id();
+	let address = $state('');
+	let busy = $state(false);
+	let found = $state<{ zone: Zone; label?: string; exact: boolean }>();
+	let problem = $state<string>();
+
+	/** Runs one lookup. The result is only shown for confirmation, never applied. */
+	async function run(locate: () => Promise<Place | undefined>, failure: string) {
+		if (busy) return;
+		busy = true;
+		found = problem = undefined;
+		try {
+			const place = await locate();
+			if (!place) {
+				problem = messages.addressNotFound;
+				return;
+			}
+			const areas = await lookup.areas[zoneSet]().catch(() => undefined);
+			if (!areas) {
+				problem = messages.zonesFailed;
+				return;
+			}
+			const zone = withinBounds(place, lookup.bounds) ? findZone(place, areas) : undefined;
+			if (zone && isCompleteZone(zone, options)) {
+				found = { zone, label: place.label, exact: place.exact };
+			} else {
+				problem = messages.outsideZones;
+			}
+		} catch {
+			problem = failure;
+		} finally {
+			busy = false;
+		}
+	}
+
+	function search(event: SubmitEvent) {
+		event.preventDefault();
+		if (!address.trim()) return;
+		run(() => geocode(address, lookup.bounds), messages.searchFailed);
+	}
+
+	function devicePosition() {
+		return new Promise<Place>((resolve, reject) => {
+			// The API's own timeout does not run while the permission prompt is open.
+			const timer = setTimeout(reject, TIMEOUT_MS);
+			navigator.geolocation.getCurrentPosition(
+				({ coords }) => {
+					clearTimeout(timer);
+					resolve({
+						lat: coords.latitude,
+						lng: coords.longitude,
+						exact: coords.accuracy <= ACCURATE_METRES
+					});
+				},
+				(error) => {
+					clearTimeout(timer);
+					reject(error);
+				},
+				{ enableHighAccuracy: true, timeout: TIMEOUT_MS }
+			);
+		});
+	}
+</script>
+
+<div class="flex flex-col gap-2">
+	<form class="flex flex-col gap-2" onsubmit={search}>
+		<label class="font-medium" for={inputId}>{messages.address}</label>
+		<div class="flex gap-2">
+			<input
+				id={inputId}
+				class="h-8 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm"
+				autocomplete="street-address"
+				required
+				bind:value={address}
+				oninput={() => (found = problem = undefined)}
+			/>
+			<!-- aria-disabled, because a disabled button loses keyboard focus. -->
+			<Button type="submit" class="aria-disabled:opacity-50" aria-disabled={busy}>
+				{messages.search}
+			</Button>
+		</div>
+	</form>
+	<Button
+		variant="outline"
+		class="self-start aria-disabled:opacity-50"
+		aria-disabled={busy}
+		onclick={() => run(devicePosition, messages.locationFailed)}
+	>
+		{messages.useLocation}
+	</Button>
+	<p class="text-xs text-muted-foreground">
+		{messages.searchPrivacy}
+		<a class="underline" href="https://www.openstreetmap.org/copyright" rel="external">
+			{messages.searchCredit}
+		</a>
+	</p>
+
+	<div aria-live="polite" class="flex flex-col gap-2 text-sm">
+		{#if busy}
+			<p>{messages.searching}</p>
+		{:else if problem}
+			<p>{problem}</p>
+		{:else if found}
+			{#if found.label}<p class="text-muted-foreground">{found.label}</p>{/if}
+			<p class="font-medium">
+				{messages.found(messages.yourZone(weekdayName(found.zone.day), found.zone.group))}
+			</p>
+			<p>{found.exact ? messages.boundary : messages.inexact}</p>
+			<Button class="self-start" onclick={() => onchoose(found!.zone)}>{messages.useZone}</Button>
+		{/if}
+	</div>
+</div>

@@ -1,4 +1,5 @@
 import type { City } from '#lib/cities/types.js';
+import type { ZoneArea } from '#lib/core/geo.js';
 import { versions } from './schedule';
 
 export const mississauga: City = {
@@ -11,6 +12,12 @@ export const mississauga: City = {
 			days: [1, 2, 3, 4],
 			groups: ['A', 'B'],
 			lookupUrl: 'https://peelregion.ca/waste/waste-collection-schedules/collection-calendar'
+		}
+	},
+	lookup: {
+		bounds: [-79.82, 43.46, -79.52, 43.74],
+		areas: {
+			peel: () => import('./zones.json').then((module) => module.default as ZoneArea[])
 		}
 	},
 	colours: {
