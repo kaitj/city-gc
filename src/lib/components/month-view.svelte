@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { City } from '#lib/cities/types.js';
 	import { addDays, addMonths } from '#lib/core/dates.js';
-	import { byDate, getPickupDays } from '#lib/core/schedule.js';
+	import { byDate, getPickupDays, getPublishedRange } from '#lib/core/schedule.js';
 	import type { LocalDate, ZoneSelection } from '#lib/core/types.js';
 	import { monthName } from '#lib/format.js';
 	import { messages } from '#lib/messages.js';
@@ -16,8 +16,9 @@
 	let offset = $state(0);
 
 	const month = $derived(addMonths(today.slice(0, 7), offset));
-	const firstMonth = $derived(city.versions[0].validFrom.slice(0, 7));
-	const lastMonth = $derived(city.versions.at(-1)!.validTo?.slice(0, 7));
+	const range = $derived(getPublishedRange(city.versions));
+	const firstMonth = $derived(range.from.slice(0, 7));
+	const lastMonth = $derived(range.to?.slice(0, 7));
 
 	const days = $derived.by(() => {
 		const end = addDays(`${addMonths(month, 1)}-01`, -1);

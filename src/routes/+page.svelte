@@ -8,7 +8,7 @@
 	<title>{messages.chooseCity}</title>
 </svelte:head>
 
-<main class="mx-auto flex max-w-xl flex-col gap-4 p-4">
+<main class="page-width flex flex-col gap-4 p-4">
 	<h1 class="text-2xl font-bold">{messages.chooseCity}</h1>
 	<ul class="flex flex-col gap-2">
 		{#each Object.values(cities) as city (city.id)}

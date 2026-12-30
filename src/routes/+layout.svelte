@@ -11,7 +11,7 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<div class="mx-auto flex min-h-12 max-w-xl justify-end px-4 pt-4">
+<div class="page-width flex min-h-12 justify-end px-4 pt-4 pointer-coarse:min-h-15">
 	<ThemeToggle />
 </div>
 

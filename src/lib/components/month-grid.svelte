@@ -11,7 +11,9 @@
 		month,
 		days,
 		today,
-		labelledby
+		labelledby,
+		describedby,
+		compact = false
 	}: {
 		city: City;
 		/** `YYYY-MM` */
@@ -20,16 +22,26 @@
 		days: Record<LocalDate, PickupDay>;
 		today: LocalDate;
 		labelledby: string;
+		describedby?: string;
+		/** For narrow cells, where full-size weekday names would touch. */
+		compact?: boolean;
 	} = $props();
 
 	const weekdays: Weekday[] = [7, 1, 2, 3, 4, 5, 6];
 </script>
 
-<table class="w-full table-fixed text-center text-sm" aria-labelledby={labelledby}>
+<table
+	class="w-full table-fixed text-center text-sm"
+	aria-labelledby={labelledby}
+	aria-describedby={describedby}
+>
 	<thead>
 		<tr>
 			{#each weekdays as day (day)}
-				<th class="py-1 font-normal text-muted-foreground" abbr={weekdayName(day)}>
+				<th
+					class={['py-1 font-normal text-muted-foreground', compact && 'text-xs']}
+					abbr={weekdayName(day)}
+				>
 					{weekdayName(day, 'short')}
 				</th>
 			{/each}

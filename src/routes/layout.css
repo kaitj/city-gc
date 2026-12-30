@@ -118,6 +118,11 @@
 	--radius-4xl: calc(var(--radius) * 2.6);
 }
 
+/* The width of the header and of each page, which must stay in step. */
+@utility page-width {
+	@apply mx-auto w-full max-w-xl md:max-w-3xl lg:max-w-5xl;
+}
+
 @layer base {
 	* {
 		@apply border-border outline-ring/50;

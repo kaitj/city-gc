@@ -2,7 +2,7 @@
 	import { onMount } from 'svelte';
 	import type { City } from '#lib/cities/types.js';
 	import { addMonths } from '#lib/core/dates.js';
-	import { byDate, getPickupDays } from '#lib/core/schedule.js';
+	import { byDate, getPickupDays, getPublishedRange } from '#lib/core/schedule.js';
 	import type { LocalDate, ZoneSelection } from '#lib/core/types.js';
 	import { monthNameWithoutYear } from '#lib/format.js';
 	import { messages } from '#lib/messages.js';
@@ -24,8 +24,9 @@
 	} = $props();
 
 	const year = $derived(Number(today.slice(0, 4)) + offset);
-	const firstMonth = $derived(city.versions[0].validFrom.slice(0, 7));
-	const lastMonth = $derived(city.versions.at(-1)!.validTo?.slice(0, 7));
+	const range = $derived(getPublishedRange(city.versions));
+	const firstMonth = $derived(range.from.slice(0, 7));
+	const lastMonth = $derived(range.to?.slice(0, 7));
 	const firstYear = $derived(Number(firstMonth.slice(0, 4)));
 	const lastYear = $derived(lastMonth?.slice(0, 4));
 	const months = $derived(Array.from({ length: 12 }, (_, i) => addMonths(`${year}-01`, i)));
@@ -36,10 +37,12 @@
 	const days = $derived(byDate(pickups));
 
 	const id = $props.id();
+	let grid: HTMLElement;
 
 	// In a single column the current month can be far below, so bring it into view.
 	onMount(() => {
-		if (offset !== 0 || matchMedia('(min-width: 40rem)').matches) return;
+		const columns = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+		if (offset !== 0 || columns > 1) return;
 		document.getElementById(`${id}-${today.slice(0, 7)}`)?.scrollIntoView({ block: 'nearest' });
 	});
 </script>
@@ -53,21 +56,33 @@
 	onstep={(step) => (offset += step)}
 />
 
-<div class="grid gap-4 sm:grid-cols-2">
-	{#each months as month (month)}
-		{const published = $derived(month >= firstMonth && (!lastMonth || month <= lastMonth))}
-		<div id="{id}-{month}">
-			<h4 id="{id}-{month}-name" class="text-center text-sm font-medium">
-				{monthNameWithoutYear(month)}
-			</h4>
-			{#if !published}
-				<p class="text-center text-xs text-muted-foreground">{messages.unpublished}</p>
-			{/if}
-			<div class={[!published && 'opacity-50']}>
-				<MonthGrid {city} {month} {days} {today} labelledby="{id}-{month}-name" />
+<div class="@container">
+	<div bind:this={grid} class="grid gap-4 @min-[26rem]:grid-cols-2">
+		{#each months as month (month)}
+			{const published = $derived(month >= firstMonth && (!lastMonth || month <= lastMonth))}
+			<div id="{id}-{month}">
+				<h4 id="{id}-{month}-name" class="text-center text-sm font-medium">
+					{monthNameWithoutYear(month)}
+				</h4>
+				{#if !published}
+					<p id="{id}-{month}-note" class="text-center text-xs text-muted-foreground">
+						{messages.unpublished}
+					</p>
+				{/if}
+				<div class={[!published && 'text-muted-foreground']}>
+					<MonthGrid
+						{city}
+						{month}
+						{days}
+						{today}
+						compact
+						labelledby="{id}-{month}-name"
+						describedby={published ? undefined : `${id}-${month}-note`}
+					/>
+				</div>
 			</div>
-		</div>
-	{/each}
+		{/each}
+	</div>
 </div>
 
 <StreamLegend {city} days={pickups} />

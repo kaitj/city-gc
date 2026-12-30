@@ -73,3 +73,78 @@ test('the year view opens at the current month on a phone', async ({ page }) => 
 	await page.getByRole('tab', { name: 'Year' }).click();
 	await expect(page.getByRole('heading', { name: 'December', exact: true })).toBeInViewport();
 });
+
+for (const [device, width, beside] of [
+	['phone', 360, false],
+	['tablet', 768, true]
+] as const) {
+	test(`lays out for a ${device}`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.clock.setFixedTime(new Date('2026-12-29T12:00:00-05:00'));
+		await page.goto('./');
+		await page.getByRole('radio', { name: 'Monday' }).click();
+		await page.getByRole('radio', { name: /Group A/ }).click();
+
+		const summary = (await page.getByRole('heading', { name: 'This week' }).boundingBox())!;
+		const tabs = (await page.getByRole('tablist').boundingBox())!;
+		expect(tabs.x > summary.x + summary.width).toBe(beside);
+
+		for (const name of ['Upcoming', 'Month', 'Year']) {
+			await page.getByRole('tab', { name }).click();
+			const overflow = await page.evaluate(
+				() => document.documentElement.scrollWidth - window.innerWidth
+			);
+			expect(overflow).toBeLessThanOrEqual(0);
+		}
+	});
+}
+
+test('centres the zone picker on a wide screen', async ({ page }) => {
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await page.goto('./');
+	await expect(page.getByRole('heading', { name: 'Choose your collection zone' })).toBeVisible();
+	const card = (await page.locator('[data-slot="card"]').boundingBox())!;
+	expect(Math.abs(card.x - (1280 - card.x - card.width))).toBeLessThanOrEqual(1);
+	expect(card.width).toBeLessThan(600);
+
+	// The header button ends where the page's content column does.
+	const button = (await page
+		.getByRole('button', { name: /Use (dark|light) theme/ })
+		.boundingBox())!;
+	const main = (await page.getByRole('main').boundingBox())!;
+	expect(main.x + main.width - (button.x + button.width)).toBeCloseTo(16, 0);
+});
+
+test('keeps keyboard order matching two columns', async ({ page }) => {
+	await page.setViewportSize({ width: 1024, height: 900 });
+	await page.goto('./');
+	await page.getByRole('radio', { name: 'Monday' }).click();
+	await page.getByRole('radio', { name: /Group A/ }).click();
+
+	const link = page.getByRole('button', { name: 'Copy link' });
+	const tab = page.getByRole('tab', { name: 'Upcoming' });
+	expect((await tab.boundingBox())!.x).toBeGreaterThan((await link.boundingBox())!.x);
+	await link.focus();
+	await page.keyboard.press('Tab');
+	await expect(tab).toBeFocused();
+});
+
+test.describe('on a touch screen', () => {
+	test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+
+	test('has controls large enough to tap', async ({ page }) => {
+		await page.goto('./');
+		const tall = async (role: 'button' | 'radio' | 'tab' | 'textbox', name: string) =>
+			expect((await page.getByRole(role, { name }).boundingBox())!.height).toBeGreaterThanOrEqual(
+				44
+			);
+		await tall('textbox', 'Your address');
+		await tall('button', 'Use my location');
+		await tall('radio', 'Monday');
+		await page.getByRole('radio', { name: 'Monday' }).click();
+		await page.getByRole('radio', { name: /Group A/ }).click();
+		await tall('button', 'Change');
+		await tall('button', 'Copy link');
+		await tall('tab', 'Month');
+	});
+});

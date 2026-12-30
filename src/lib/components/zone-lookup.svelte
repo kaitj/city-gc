@@ -93,7 +93,7 @@
 		<div class="flex gap-2">
 			<input
 				id={inputId}
-				class="h-8 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm"
+				class="h-8 min-w-0 flex-1 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 sm:text-sm pointer-coarse:h-11"
 				autocomplete="street-address"
 				required
 				bind:value={address}
