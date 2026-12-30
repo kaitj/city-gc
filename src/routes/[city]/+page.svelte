@@ -10,6 +10,7 @@
 
 <svelte:head>
 	<title>{messages.title(city.name)}</title>
+	<meta name="description" content={messages.description(city.name)} />
 </svelte:head>
 
 {#key city.id}

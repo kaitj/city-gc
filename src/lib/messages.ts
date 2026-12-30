@@ -31,6 +31,9 @@ export const messages = {
 	past: 'Earlier this week',
 	cancel: 'Cancel',
 	chooseCity: 'Choose your city',
+	description: (city: string) =>
+		`See which bins go out this week in ${city}, look ahead at the pickup schedule and add it to your calendar.`,
+	homeDescription: 'Find your weekly waste collection schedule.',
 	changeCity: 'Change city',
 	zonesChange: (date: string) => `Collection zones change on ${date}.`,
 	chooseNewZone: 'Choose your new zone',

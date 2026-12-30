@@ -6,6 +6,7 @@
 
 <svelte:head>
 	<title>{messages.chooseCity}</title>
+	<meta name="description" content={messages.homeDescription} />
 </svelte:head>
 
 <main class="page-width flex flex-col gap-4 p-4">
