@@ -1,4 +1,5 @@
 <script lang="ts">
+	import LocateFixed from '@lucide/svelte/icons/locate-fixed';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { City } from '#lib/cities/types.js';
 	import { findZone, withinBounds } from '#lib/core/geo.js';
@@ -107,18 +108,14 @@
 	</form>
 	<Button
 		variant="outline"
-		class="self-start aria-disabled:opacity-50"
+		size="lg"
+		class="w-full aria-disabled:opacity-50"
 		aria-disabled={busy}
 		onclick={() => run(devicePosition, messages.locationFailed)}
 	>
+		<LocateFixed aria-hidden="true" />
 		{messages.useLocation}
 	</Button>
-	<p class="text-xs text-muted-foreground">
-		{messages.searchPrivacy}
-		<a class="underline" href="https://www.openstreetmap.org/copyright" rel="external">
-			{messages.searchCredit}
-		</a>
-	</p>
 
 	<div aria-live="polite" class="flex flex-col gap-2 text-sm">
 		{#if busy}
@@ -126,12 +123,21 @@
 		{:else if problem}
 			<p>{problem}</p>
 		{:else if found}
-			{#if found.label}<p class="text-muted-foreground">{found.label}</p>{/if}
-			<p class="font-medium">
-				{messages.found(messages.yourZone(weekdayName(found.zone.day), found.zone.group))}
-			</p>
-			<p>{found.exact ? messages.boundary : messages.inexact}</p>
-			<Button class="self-start" onclick={() => onchoose(found!.zone)}>{messages.useZone}</Button>
+			<div class="flex flex-col gap-2 rounded-lg border bg-muted p-3">
+				{#if found.label}<p>{found.label}</p>{/if}
+				<p class="font-medium">
+					{messages.found(messages.yourZone(weekdayName(found.zone.day), found.zone.group))}
+				</p>
+				<p>{found.exact ? messages.boundary : messages.inexact}</p>
+				<Button class="w-full" onclick={() => onchoose(found!.zone)}>{messages.useZone}</Button>
+			</div>
 		{/if}
 	</div>
+
+	<p class="text-xs text-muted-foreground">
+		{messages.searchPrivacy}
+		<a class="underline" href="https://www.openstreetmap.org/copyright" rel="external">
+			{messages.searchCredit}
+		</a>
+	</p>
 </div>

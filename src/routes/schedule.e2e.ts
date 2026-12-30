@@ -8,7 +8,7 @@ test('choose a zone and see the schedule', async ({ page }) => {
 	await expect(page).toHaveURL(/\/city-gc\/mississauga\/$/);
 
 	await page.getByRole('radio', { name: 'Monday' }).click();
-	await expect(page.getByRole('radio', { name: /Group A.*Garbage on Mon, Jan 4/ })).toBeVisible();
+	await expect(page.getByRole('radio', { name: /Garbage on Mon, Jan 4.*Group A/ })).toBeVisible();
 	await page.getByRole('radio', { name: /Group A/ }).click();
 
 	await expect(page.getByRole('heading', { name: 'This week' })).toBeVisible();
@@ -142,9 +142,32 @@ test.describe('on a touch screen', () => {
 		await tall('button', 'Use my location');
 		await tall('radio', 'Monday');
 		await page.getByRole('radio', { name: 'Monday' }).click();
+		for (const group of await page.getByRole('radio', { name: /Group/ }).all()) {
+			expect((await group.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+		}
 		await page.getByRole('radio', { name: /Group A/ }).click();
 		await tall('button', 'Change');
 		await tall('button', 'Copy link');
 		await tall('tab', 'Month');
 	});
+});
+
+test('asks for the group by name when there are no pickups to compare', async ({ page }) => {
+	// After the published schedule ends.
+	await page.clock.setFixedTime(new Date('2027-10-15T12:00:00-04:00'));
+	await page.goto('./');
+	await page.getByRole('radio', { name: 'Monday' }).click();
+
+	const groups = page.getByRole('radiogroup', { name: 'Which group are you in?' });
+	await expect(
+		groups.or(page.getByRole('group', { name: 'Which group are you in?' }))
+	).toBeVisible();
+	await expect(page.getByRole('radio')).toHaveText([
+		'Monday',
+		'Tuesday',
+		'Wednesday',
+		'Thursday',
+		'Group A',
+		'Group B'
+	]);
 });
