@@ -8,7 +8,7 @@ const streams: Record<StreamId, string> = {
 	bulk: 'Bulk items'
 };
 
-// Short marks for the month view, so streams do not rely on colour alone.
+// Short marks for the calendar views, so streams do not rely on colour alone.
 const marks: Record<StreamId, string> = {
 	garbage: 'G',
 	recycling: 'R',
@@ -42,6 +42,10 @@ export const messages = {
 	monthTab: 'Month',
 	previousMonth: 'Previous month',
 	nextMonth: 'Next month',
+	yearTab: 'Year',
+	previousYear: 'Previous year',
+	nextYear: 'Next year',
+	unpublished: 'No published schedule',
 	chooseZone: 'Choose your collection zone',
 	day: 'Collection day',
 	group: 'Group',

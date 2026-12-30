@@ -90,6 +90,10 @@ export function getPickupDays(
 	return days;
 }
 
+export function byDate(days: PickupDay[]): Record<LocalDate, PickupDay> {
+	return Object.fromEntries(days.map((day) => [day.date, day]));
+}
+
 /** The first day with a pickup on or after `today`, looking up to `horizonDays` ahead. */
 export function getNextPickup(
 	versions: ScheduleVersion[],

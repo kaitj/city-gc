@@ -15,6 +15,7 @@
 	import MonthView from './month-view.svelte';
 	import ThisWeek from './this-week.svelte';
 	import UpcomingList from './upcoming-list.svelte';
+	import YearView from './year-view.svelte';
 	import ZonePicker from './zone-picker.svelte';
 
 	let { city }: { city: City } = $props();
@@ -25,6 +26,9 @@
 	/** The zone set being picked while a schedule is otherwise on screen. */
 	let editing = $state<string>();
 	let main = $state<HTMLElement>();
+	let tab = $state('list');
+	/** Kept here, as the year view is removed while its tab is closed. */
+	let yearOffset = $state(0);
 
 	const storageKey = $derived(`city-gc:zone:${city.id}`);
 	// The list looks 8 weeks ahead, so ask for a new zone set that far in advance.
@@ -104,16 +108,23 @@
 
 			<ThisWeek {city} {selection} {today} />
 
-			<Tabs.Root value="list">
+			<Tabs.Root bind:value={tab}>
 				<Tabs.List>
 					<Tabs.Trigger value="list">{messages.listTab}</Tabs.Trigger>
 					<Tabs.Trigger value="month">{messages.monthTab}</Tabs.Trigger>
+					<Tabs.Trigger value="year">{messages.yearTab}</Tabs.Trigger>
 				</Tabs.List>
 				<Tabs.Content value="list">
 					<UpcomingList {city} {selection} {today} />
 				</Tabs.Content>
 				<Tabs.Content value="month">
 					<MonthView {city} {selection} {today} />
+				</Tabs.Content>
+				<Tabs.Content value="year">
+					<!-- Twelve months are costly to render, and hidden tabs still render. -->
+					{#if tab === 'year'}
+						<YearView {city} {selection} {today} bind:offset={yearOffset} />
+					{/if}
 				</Tabs.Content>
 			</Tabs.Root>
 
