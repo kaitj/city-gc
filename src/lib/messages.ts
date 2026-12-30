@@ -21,6 +21,8 @@ export const messages = {
 	mark: (id: StreamId) => marks[id] ?? id.charAt(0).toUpperCase(),
 	title: (city: string) => `${city} waste collection`,
 	stream: (id: StreamId) => streams[id] ?? id,
+	useDarkTheme: 'Use dark theme',
+	useLightTheme: 'Use light theme',
 	thisWeek: 'This week',
 	nextPickup: 'Next pickup',
 	today: 'Today',
