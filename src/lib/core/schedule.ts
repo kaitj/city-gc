@@ -90,6 +90,18 @@ export function getPickupDays(
 	return days;
 }
 
+/** The first and last dates the schedule covers. No `to` means it has no end. */
+export function getPublishedRange(versions: ScheduleVersion[]): {
+	from: LocalDate;
+	to?: LocalDate;
+} {
+	return { from: versions[0].validFrom, to: versions.at(-1)!.validTo };
+}
+
+export function byDate(days: PickupDay[]): Record<LocalDate, PickupDay> {
+	return Object.fromEntries(days.map((day) => [day.date, day]));
+}
+
 /** The first day with a pickup on or after `today`, looking up to `horizonDays` ahead. */
 export function getNextPickup(
 	versions: ScheduleVersion[],

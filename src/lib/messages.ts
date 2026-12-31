@@ -8,7 +8,7 @@ const streams: Record<StreamId, string> = {
 	bulk: 'Bulk items'
 };
 
-// Short marks for the month view, so streams do not rely on colour alone.
+// Short marks for the calendar views, so streams do not rely on colour alone.
 const marks: Record<StreamId, string> = {
 	garbage: 'G',
 	recycling: 'R',
@@ -21,6 +21,8 @@ export const messages = {
 	mark: (id: StreamId) => marks[id] ?? id.charAt(0).toUpperCase(),
 	title: (city: string) => `${city} waste collection`,
 	stream: (id: StreamId) => streams[id] ?? id,
+	useDarkTheme: 'Use dark theme',
+	useLightTheme: 'Use light theme',
 	thisWeek: 'This week',
 	nextPickup: 'Next pickup',
 	today: 'Today',
@@ -29,6 +31,9 @@ export const messages = {
 	past: 'Earlier this week',
 	cancel: 'Cancel',
 	chooseCity: 'Choose your city',
+	description: (city: string) =>
+		`See which bins go out this week in ${city}, look ahead at the pickup schedule and add it to your calendar.`,
+	homeDescription: 'Find your weekly waste collection schedule.',
 	changeCity: 'Change city',
 	zonesChange: (date: string) => `Collection zones change on ${date}.`,
 	chooseNewZone: 'Choose your new zone',
@@ -40,9 +45,16 @@ export const messages = {
 	monthTab: 'Month',
 	previousMonth: 'Previous month',
 	nextMonth: 'Next month',
+	yearTab: 'Year',
+	previousYear: 'Previous year',
+	nextYear: 'Next year',
+	unpublished: 'No published schedule',
 	chooseZone: 'Choose your collection zone',
-	day: 'Collection day',
-	group: 'Group',
+	chooseZoneHelp: 'Your zone sets which bins go out each week.',
+	groupOnly: 'Which group are you in?',
+	chooseByHand: 'Or choose it yourself',
+	day: 'Which day are your bins collected?',
+	group: 'Which of these matches your pickups?',
 	groupName: (group: string) => `Group ${group}`,
 	groupHint: (streams: string, date: string) => `${streams} on ${date}`,
 	lookup: 'Not sure? Look up your address on the official calendar.',

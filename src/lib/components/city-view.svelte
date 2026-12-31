@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
 	import { resolve } from '$app/paths';
 	import { hasCityChoice } from '#lib/cities/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
 	import type { City } from '#lib/cities/types.js';
 	import { todayIn } from '#lib/core/dates.js';
-	import { getZoneSets } from '#lib/core/schedule.js';
+	import { getPublishedRange, getZoneSets } from '#lib/core/schedule.js';
 	import { parseSelection } from '#lib/core/selection.js';
 	import type { LocalDate, Zone, ZoneSelection } from '#lib/core/types.js';
 	import { fullDate, weekdayName } from '#lib/format.js';
@@ -15,6 +16,7 @@
 	import MonthView from './month-view.svelte';
 	import ThisWeek from './this-week.svelte';
 	import UpcomingList from './upcoming-list.svelte';
+	import YearView from './year-view.svelte';
 	import ZonePicker from './zone-picker.svelte';
 
 	let { city }: { city: City } = $props();
@@ -25,6 +27,9 @@
 	/** The zone set being picked while a schedule is otherwise on screen. */
 	let editing = $state<string>();
 	let main = $state<HTMLElement>();
+	let tab = $state('list');
+	/** Kept here, as the year view is removed while its tab is closed. */
+	let yearOffset = $state(0);
 
 	const storageKey = $derived(`city-gc:zone:${city.id}`);
 	// The list looks 8 weeks ahead, so ask for a new zone set that far in advance.
@@ -32,7 +37,9 @@
 	const zone = $derived(zoneSets[0] && selection[zoneSets[0].zoneSet]);
 	const missing = $derived(zoneSets.find((set) => !selection[set.zoneSet]));
 	const picking = $derived(zone ? zoneSets.find((set) => set.zoneSet === editing) : zoneSets[0]);
-	const validTo = $derived(city.versions.at(-1)!.validTo);
+	const validTo = $derived(getPublishedRange(city.versions).to);
+	// The same width as Tailwind's `md`, where the schedule moves into a second column.
+	const twoColumns = new MediaQuery('min-width: 48rem');
 
 	onMount(() => {
 		const refresh = () => (today = todayIn(city.timeZone));
@@ -67,82 +74,108 @@
 
 <svelte:document onvisibilitychange={() => (today = todayIn(city.timeZone))} />
 
-<main bind:this={main} class="mx-auto flex max-w-xl flex-col gap-4 p-4">
-	<h1 class="text-2xl font-bold">{messages.title(city.name)}</h1>
+<main bind:this={main} class="page-width flex flex-col gap-4 p-4">
+	<h1 class="text-center text-2xl font-bold">{messages.title(city.name)}</h1>
 	{#if hasCityChoice}
-		<a class="text-sm underline" href={resolve('/')}>{messages.changeCity}</a>
+		<a class="self-center text-sm underline" href={resolve('/')}>{messages.changeCity}</a>
 	{/if}
 	<noscript><p>{messages.needsScript}</p></noscript>
 
 	{#if today}
 		{#if picking}
-			{#key picking.zoneSet}
-				<ZonePicker
-					{city}
-					zoneSet={picking.zoneSet}
-					today={picking.from}
-					onchoose={(chosen) => choose(picking.zoneSet, chosen)}
-					oncancel={zone ? () => show(undefined) : undefined}
-				/>
-			{/key}
-		{:else if zone}
-			<p class="flex items-center gap-2 text-sm">
-				{messages.yourZone(weekdayName(zone.day), zone.group)}
-				<Button variant="link" size="sm" onclick={() => show(zoneSets[0].zoneSet)}>
-					{messages.changeZone}
-				</Button>
-			</p>
-
-			{#if missing}
-				<p class="flex flex-wrap items-center gap-2 text-sm">
-					{messages.zonesChange(fullDate(missing.from))}
-					<Button variant="outline" size="sm" onclick={() => show(missing.zoneSet)}>
-						{messages.chooseNewZone}
-					</Button>
-				</p>
-			{/if}
-
-			<ThisWeek {city} {selection} {today} />
-
-			<Tabs.Root value="list">
-				<Tabs.List>
-					<Tabs.Trigger value="list">{messages.listTab}</Tabs.Trigger>
-					<Tabs.Trigger value="month">{messages.monthTab}</Tabs.Trigger>
-				</Tabs.List>
-				<Tabs.Content value="list">
-					<UpcomingList {city} {selection} {today} />
-				</Tabs.Content>
-				<Tabs.Content value="month">
-					<MonthView {city} {selection} {today} />
-				</Tabs.Content>
-			</Tabs.Root>
-
-			{#each zoneSets as set, index (set.zoneSet)}
-				{const chosen = $derived(selection[set.zoneSet])}
-				{#if chosen}
-					<CalendarLinks
-						cityId={city.id}
-						zoneSet={set.zoneSet}
-						zone={chosen}
-						title={index === 0
-							? messages.addToCalendar
-							: messages.addNewCalendar(fullDate(set.from))}
+			<div class="mx-auto w-full max-w-xl">
+				{#key picking.zoneSet}
+					<ZonePicker
+						{city}
+						zoneSet={picking.zoneSet}
+						today={picking.from}
+						onchoose={(chosen) => choose(picking.zoneSet, chosen)}
+						oncancel={zone ? () => show(undefined) : undefined}
 					/>
-				{/if}
-			{/each}
+				{/key}
+			</div>
+		{:else if zone}
+			<!--
+				One column on a phone. From tablet width the schedule sits beside the rest. The calendar
+				links move in the markup rather than by CSS, so that keyboard focus follows what is seen.
+			-->
+			<div class="grid items-start gap-4 md:grid-cols-[18rem_minmax(0,1fr)] md:gap-x-6">
+				<div class="flex flex-col gap-4">
+					<p class="flex items-center gap-2 text-sm">
+						{messages.yourZone(weekdayName(zone.day), zone.group)}
+						<Button variant="link" size="sm" onclick={() => show(zoneSets[0].zoneSet)}>
+							{messages.changeZone}
+						</Button>
+					</p>
 
-			{#if validTo}
-				<p class="text-sm text-muted-foreground">
-					{messages.publishedThrough(fullDate(validTo))}
-				</p>
-			{/if}
+					{#if missing}
+						<p class="flex flex-wrap items-center gap-2 text-sm">
+							{messages.zonesChange(fullDate(missing.from))}
+							<Button variant="outline" size="sm" onclick={() => show(missing.zoneSet)}>
+								{messages.chooseNewZone}
+							</Button>
+						</p>
+					{/if}
+
+					<ThisWeek {city} {selection} {today} />
+					{#if twoColumns.current}
+						{@render calendars()}
+					{/if}
+				</div>
+
+				<Tabs.Root bind:value={tab} class="min-w-0">
+					<Tabs.List class="w-full md:w-fit">
+						<Tabs.Trigger value="list">{messages.listTab}</Tabs.Trigger>
+						<Tabs.Trigger value="month">{messages.monthTab}</Tabs.Trigger>
+						<Tabs.Trigger value="year">{messages.yearTab}</Tabs.Trigger>
+					</Tabs.List>
+					<Tabs.Content value="list">
+						<UpcomingList {city} {selection} {today} />
+					</Tabs.Content>
+					<Tabs.Content value="month">
+						<MonthView {city} {selection} {today} />
+					</Tabs.Content>
+					<Tabs.Content value="year">
+						<!-- Twelve months are costly to render, and hidden tabs still render. -->
+						{#if tab === 'year'}
+							<YearView {city} {selection} {today} bind:offset={yearOffset} />
+						{/if}
+					</Tabs.Content>
+				</Tabs.Root>
+
+				{#if !twoColumns.current}
+					<div class="flex flex-col gap-4">
+						{@render calendars()}
+					</div>
+				{/if}
+			</div>
 		{/if}
 	{/if}
 
-	<footer class="text-xs text-muted-foreground">
+	<footer class="text-center text-xs text-muted-foreground">
 		{messages.sources}
 		{#each city.attribution as source (source.url)}
 			<a class="mr-2 underline" href={source.url} rel="external">{source.label}</a>
 		{/each}
 	</footer>
 </main>
+
+{#snippet calendars()}
+	{#each zoneSets as set, index (set.zoneSet)}
+		{const chosen = $derived(selection[set.zoneSet])}
+		{#if chosen}
+			<CalendarLinks
+				cityId={city.id}
+				zoneSet={set.zoneSet}
+				zone={chosen}
+				title={index === 0 ? messages.addToCalendar : messages.addNewCalendar(fullDate(set.from))}
+			/>
+		{/if}
+	{/each}
+
+	{#if validTo}
+		<p class="text-sm text-muted-foreground">
+			{messages.publishedThrough(fullDate(validTo))}
+		</p>
+	{/if}
+{/snippet}

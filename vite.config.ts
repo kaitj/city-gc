@@ -13,6 +13,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter({ fallback: '404.html' }),
+			// The one stylesheet is small. Inlined, it does not hold up the first paint.
+			inlineStyleThreshold: 60_000,
 			// GitHub Pages serves a project site from /<repository>
 			paths: { base: (process.env.BASE_PATH ?? '') as '' | `/${string}` }
 		})
