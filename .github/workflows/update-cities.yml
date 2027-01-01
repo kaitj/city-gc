@@ -1,0 +1,82 @@
+name: Update city data
+
+on:
+  schedule:
+    - cron: '0 2 1 * *'
+      timezone: America/Toronto
+  workflow_dispatch:
+    inputs:
+      cities:
+        description: City IDs, separated by spaces or commas. Empty updates all.
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-cities
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - id: update
+        run: node scripts/update-cities.mjs "$CITIES"
+        env:
+          CITIES: ${{ inputs.cities }}
+      - name: Open a pull request if the data changed
+        # Cities that did update still get a pull request when another one fails.
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: data/update-cities
+          BOT_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          CITIES: ${{ inputs.cities }}
+          UPDATE: ${{ steps.update.outcome }}
+        run: |
+          pr=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')
+          git add src/lib/cities
+          if git diff --cached --quiet; then
+            echo "No changes"
+            # Only a complete, successful run shows that an open pull request is out of date.
+            if [ -n "$pr" ] && [ "$UPDATE" = success ] && [ -z "$CITIES" ]; then
+              gh pr close "$pr" --comment "The sources match main again, so this update is out of date."
+            fi
+            exit 0
+          fi
+          if [ -n "$pr" ]; then
+            git fetch --depth=1 origin "$BRANCH"
+            if [ "$(git log -1 --format=%ae FETCH_HEAD)" != "$BOT_EMAIL" ]; then
+              echo "::warning::$BRANCH has manual commits. Merge or close its pull request."
+              exit 0
+            fi
+            if git diff --cached --quiet FETCH_HEAD -- src/lib/cities; then
+              echo "The open pull request already has this data"
+              exit 0
+            fi
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "$BOT_EMAIL"
+          git switch -c "$BRANCH"
+          git commit -m "chore(data): update city data"
+          # The branch belongs to this workflow, unless someone has added commits to it.
+          git push --force origin "$BRANCH"
+          if [ -z "$pr" ]; then
+            gh pr create --base main --head "$BRANCH" \
+              --title "chore(data): update city data" \
+              --body "Monthly refresh from the official sources. Check the diff before merging."
+          fi
+          # Pull requests opened with this token do not start CI, so start it here.
+          gh workflow run deploy.yml --ref "$BRANCH"

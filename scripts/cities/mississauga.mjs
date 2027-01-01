@@ -1,5 +1,5 @@
 // Saves the Region of Peel collection zones used by address and location lookup.
-// Run with `node scripts/fetch-zones.mjs` when Peel changes them.
+// Run with `node scripts/update-cities.mjs mississauga`.
 import { writeFile } from 'node:fs/promises';
 
 const layer =
@@ -14,10 +14,11 @@ const query = new URLSearchParams({
 });
 const days = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'];
 
-const response = await fetch(`${layer}/query?${query}`);
+const response = await fetch(`${layer}/query?${query}`, { signal: AbortSignal.timeout(30_000) });
 if (!response.ok) throw new Error(`Request failed: ${response.status}`);
-const { features, exceededTransferLimit } = await response.json();
-if (!features?.length || exceededTransferLimit) throw new Error('Incomplete zone data');
+const { features, properties } = await response.json();
+// GeoJSON responses report truncation under `properties`.
+if (!features?.length || properties?.exceededTransferLimit) throw new Error('Incomplete zone data');
 
 const areas = features.map(({ geometry, properties }) => {
 	const day = days.indexOf(properties.COLLECTDAY) + 1;
@@ -30,7 +31,11 @@ const areas = features.map(({ geometry, properties }) => {
 });
 
 await writeFile(
-	new URL('../src/lib/cities/mississauga/zones.json', import.meta.url),
-	JSON.stringify(areas) + '\n'
+	new URL('../../src/lib/cities/mississauga/zones.json', import.meta.url),
+	// One area per line, in a fixed order, so that changes show up in a diff.
+	`[\n${areas
+		.map((area) => JSON.stringify(area))
+		.sort()
+		.join(',\n')}\n]\n`
 );
 console.log(`Saved ${areas.length} areas`);
