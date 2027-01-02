@@ -6,7 +6,7 @@ export interface Point {
 }
 
 /** Rings of `[lng, lat]` pairs, as in GeoJSON. The first is the outline, the rest holes. */
-type Polygon = number[][][];
+export type Polygon = number[][][];
 
 export interface ZoneArea extends Zone {
 	polygons: Polygon[];
@@ -14,7 +14,7 @@ export interface ZoneArea extends Zone {
 
 /** The zone containing the point, or nothing if it is outside all or the areas disagree. */
 export function findZone(point: Point, areas: ZoneArea[]): Zone | undefined {
-	const matches = areas.filter((area) => area.polygons.some((p) => contains(p, point)));
+	const matches = areas.filter((area) => withinPolygons(point, area.polygons));
 	const [first] = matches;
 	if (!first || matches.some((m) => m.day !== first.day || m.group !== first.group)) {
 		return undefined;
@@ -25,8 +25,8 @@ export function findZone(point: Point, areas: ZoneArea[]): Zone | undefined {
 /** `[west, south, east, north]` */
 export type Bounds = [number, number, number, number];
 
-export function withinBounds({ lat, lng }: Point, [west, south, east, north]: Bounds): boolean {
-	return lng >= west && lng <= east && lat >= south && lat <= north;
+export function withinPolygons(point: Point, polygons: Polygon[]): boolean {
+	return polygons.some((polygon) => contains(polygon, point));
 }
 
 // Even-odd ray casting. Counting every ring together makes holes work.

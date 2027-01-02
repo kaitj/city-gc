@@ -69,8 +69,19 @@ test('warn about an approximate match and drop it when the address changes', asy
 });
 
 test('reject a place outside the city', async ({ page }) => {
-	// In Brampton, which the Peel zone data also covers.
-	await mockSearch(page, [{ lat: '43.7600', lon: '-79.7600', display_name: 'Brampton' }]);
+	// Brampton City Hall: in the Peel zone data and the search box, but not the city.
+	await mockSearch(page, [{ lat: '43.6853', lon: '-79.7599', display_name: 'Brampton' }]);
+	await search(page);
+
+	await expect(
+		page.getByText('Collection data for this place is not available yet.')
+	).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Open an issue to request it' })).toBeVisible();
+});
+
+test('keep the zone message for a place in the city with no zone', async ({ page }) => {
+	// On the western edge, inside the outline but in no zone.
+	await mockSearch(page, [{ lat: '43.575', lon: '-79.795', display_name: 'Edge' }]);
 	await search(page);
 
 	await expect(page.getByText('That place is not in a collection zone.')).toBeVisible();

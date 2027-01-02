@@ -33,7 +33,8 @@ describe('geocode', () => {
 		await vi.runAllTimersAsync();
 		await both;
 
-		expect(sent[1] - sent[0]).toBe(1000);
+		// Each searches twice, having found nothing within the bounds.
+		expect(sent.map((at) => at - sent[0])).toEqual([0, 1000, 2000, 3000]);
 	});
 
 	it('searches within the bounds and caches the answer', async () => {
@@ -50,6 +51,19 @@ describe('geocode', () => {
 		expect(url.searchParams.get('q')).toBe('1 Main St');
 		expect(url.searchParams.get('viewbox')).toBe('-80,43,-79,44');
 		expect(url.searchParams.get('bounded')).toBe('1');
+	});
+
+	it('searches anywhere when nothing is within the bounds', async () => {
+		const fetcher = vi.fn<typeof fetch>(async (url) => {
+			const local = new URL(String(url)).searchParams.has('bounded');
+			return new Response(
+				JSON.stringify(local ? [] : [{ lat: '45.4', lon: '-75.7', display_name: 'Ottawa' }])
+			);
+		});
+
+		expect((await search('Wellington Street', fetcher))?.label).toBe('Ottawa');
+		expect(fetcher).toHaveBeenCalledTimes(2);
+		expect(new URL(String(fetcher.mock.calls[1][0])).searchParams.has('viewbox')).toBe(false);
 	});
 
 	it('marks a match without a house number as inexact', async () => {
