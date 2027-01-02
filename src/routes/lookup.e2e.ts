@@ -21,7 +21,7 @@ test('find the zone by address', async ({ page }) => {
 			address: { house_number: '100' }
 		}
 	]);
-	await page.goto('./mississauga');
+	await page.goto('./');
 
 	await page.getByLabel('Your address').fill('100 Example Road');
 	await page.getByRole('button', { name: 'Search' }).click();
@@ -34,7 +34,7 @@ test('find the zone by address', async ({ page }) => {
 
 test('find the zone by location', async ({ page, context }) => {
 	await context.grantPermissions(['geolocation']);
-	await page.goto('./mississauga');
+	await page.goto('./');
 
 	await page.getByRole('button', { name: 'Use my location' }).click();
 	await expect(page.getByText('Zone found: Monday, group A')).toBeVisible();
@@ -42,7 +42,7 @@ test('find the zone by location', async ({ page, context }) => {
 
 test('say when an address is not found', async ({ page }) => {
 	await mockSearch(page, []);
-	await page.goto('./mississauga');
+	await page.goto('./');
 
 	await page.getByLabel('Your address').fill('nowhere');
 	await page.getByRole('button', { name: 'Search' }).click();
@@ -50,7 +50,7 @@ test('say when an address is not found', async ({ page }) => {
 });
 
 async function search(page: Page) {
-	await page.goto('./mississauga');
+	await page.goto('./');
 	await page.getByLabel('Your address').fill('100 Example Road');
 	await page.getByRole('button', { name: 'Search' }).click();
 }
@@ -100,7 +100,7 @@ test.describe('without location permission', () => {
 	test.use({ permissions: [] });
 
 	test('say that the location is not available', async ({ page }) => {
-		await page.goto('./mississauga');
+		await page.goto('./');
 		await page.getByRole('button', { name: 'Use my location' }).click();
 
 		await expect(page.getByText('Your location is not available.')).toBeVisible({

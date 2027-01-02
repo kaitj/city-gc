@@ -15,10 +15,14 @@ export const TIMEOUT_MS = 10_000;
 const cache = new Map<string, Place | undefined>();
 let nextSlot = 0;
 
-/** Looks within the bounds first, then anywhere, so that places elsewhere are still found. */
+/**
+ * Looks within the bounds first, then across the country, so that places outside the city
+ * are still found.
+ */
 export async function geocode(
 	address: string,
 	bounds: Bounds,
+	country: string,
 	fetcher: typeof fetch = fetch
 ): Promise<Place | undefined> {
 	const params = { q: address.trim(), format: 'jsonv2', limit: '1', addressdetails: '1' };
@@ -26,7 +30,7 @@ export async function geocode(
 	const local = new URLSearchParams({ ...params, viewbox: bounds.join(','), bounded: '1' });
 	return (
 		(await search(local.toString(), fetcher)) ??
-		(await search(new URLSearchParams(params).toString(), fetcher))
+		(await search(new URLSearchParams({ ...params, countrycodes: country }).toString(), fetcher))
 	);
 }
 

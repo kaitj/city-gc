@@ -26,6 +26,7 @@ export const testville: City = {
 	},
 	lookup: {
 		bounds: [-124, 48, -122, 50],
+		country: 'ca',
 		boundary: async () => [
 			[
 				[

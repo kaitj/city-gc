@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 const search = async (address: string, fetcher: typeof fetch) => {
-	const result = geocode(address, bounds, fetcher);
+	const result = geocode(address, bounds, 'ca', fetcher);
 	result.catch(() => {});
 	await vi.runAllTimersAsync();
 	return result;
@@ -29,7 +29,7 @@ describe('geocode', () => {
 			sent.push(Date.now());
 			return new Response('[]');
 		});
-		const both = Promise.all(['one', 'two'].map((a) => geocode(a, bounds, fetcher)));
+		const both = Promise.all(['one', 'two'].map((a) => geocode(a, bounds, 'ca', fetcher)));
 		await vi.runAllTimersAsync();
 		await both;
 
@@ -53,7 +53,7 @@ describe('geocode', () => {
 		expect(url.searchParams.get('bounded')).toBe('1');
 	});
 
-	it('searches anywhere when nothing is within the bounds', async () => {
+	it('searches the country when nothing is within the bounds', async () => {
 		const fetcher = vi.fn<typeof fetch>(async (url) => {
 			const local = new URL(String(url)).searchParams.has('bounded');
 			return new Response(
@@ -63,7 +63,9 @@ describe('geocode', () => {
 
 		expect((await search('Wellington Street', fetcher))?.label).toBe('Ottawa');
 		expect(fetcher).toHaveBeenCalledTimes(2);
-		expect(new URL(String(fetcher.mock.calls[1][0])).searchParams.has('viewbox')).toBe(false);
+		const second = new URL(String(fetcher.mock.calls[1][0])).searchParams;
+		expect(second.has('viewbox')).toBe(false);
+		expect(second.get('countrycodes')).toBe('ca');
 	});
 
 	it('marks a match without a house number as inexact', async () => {

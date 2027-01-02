@@ -5,7 +5,10 @@ declare global {
 		// interface Error {}
 		// interface Locals {}
 		// interface PageData {}
-		// interface PageState {}
+		interface PageState {
+			/** The zone set to pick again, on the zone selector. */
+			editing?: string;
+		}
 		// interface Platform {}
 	}
 }

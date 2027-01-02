@@ -16,6 +16,7 @@ export const mississauga: City = {
 	},
 	lookup: {
 		bounds: [-79.82, 43.46, -79.52, 43.74],
+		country: 'ca',
 		boundary: () => import('./boundary.json').then((module) => module.default as Polygon[]),
 		areas: {
 			peel: () => import('./zones.json').then((module) => module.default as ZoneArea[])

@@ -54,7 +54,7 @@
 	</Card.Header>
 	<Card.Content class="flex flex-col gap-4">
 		{#if city.lookup?.areas[zoneSet]}
-			<ZoneLookup cityName={city.name} lookup={city.lookup} {zoneSet} {options} {onchoose} />
+			<ZoneLookup lookup={city.lookup} {zoneSet} {options} {onchoose} />
 			<p class="flex items-center gap-3 text-sm text-muted-foreground">
 				<span class="h-px flex-1 bg-border"></span>
 				{messages.chooseByHand}
