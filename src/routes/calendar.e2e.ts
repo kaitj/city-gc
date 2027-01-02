@@ -4,7 +4,7 @@ test.use({ timezoneId: 'America/Toronto' });
 
 test.beforeEach(async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-29T12:00:00-05:00'));
-	await page.goto('./mississauga');
+	await page.goto('./');
 	await page.getByRole('radio', { name: 'Monday' }).click();
 	await page.getByRole('radio', { name: /Group A/ }).click();
 });

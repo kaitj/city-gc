@@ -15,19 +15,26 @@ export const TIMEOUT_MS = 10_000;
 const cache = new Map<string, Place | undefined>();
 let nextSlot = 0;
 
+/**
+ * Looks within the bounds first, then across the country, so that places outside the city
+ * are still found.
+ */
 export async function geocode(
 	address: string,
 	bounds: Bounds,
+	country: string,
 	fetcher: typeof fetch = fetch
 ): Promise<Place | undefined> {
-	const query = new URLSearchParams({
-		q: address.trim(),
-		format: 'jsonv2',
-		limit: '1',
-		addressdetails: '1',
-		viewbox: bounds.join(','),
-		bounded: '1'
-	}).toString();
+	const params = { q: address.trim(), format: 'jsonv2', limit: '1', addressdetails: '1' };
+	// Without `bounded`, a street with no city named can match one far away.
+	const local = new URLSearchParams({ ...params, viewbox: bounds.join(','), bounded: '1' });
+	return (
+		(await search(local.toString(), fetcher)) ??
+		(await search(new URLSearchParams({ ...params, countrycodes: country }).toString(), fetcher))
+	);
+}
+
+async function search(query: string, fetcher: typeof fetch): Promise<Place | undefined> {
 	if (cache.has(query)) return cache.get(query);
 
 	// Reserved before waiting, so that calls made together still go out apart.

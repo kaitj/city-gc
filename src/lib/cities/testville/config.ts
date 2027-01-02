@@ -26,6 +26,18 @@ export const testville: City = {
 	},
 	lookup: {
 		bounds: [-124, 48, -122, 50],
+		country: 'ca',
+		boundary: async () => [
+			[
+				[
+					[-123.4, 49],
+					[-122.9, 49],
+					[-122.9, 49.1],
+					[-123.4, 49.1],
+					[-123.4, 49]
+				]
+			]
+		],
 		// One square per day, side by side.
 		areas: {
 			town: async () =>

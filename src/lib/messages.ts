@@ -20,6 +20,9 @@ const marks: Record<StreamId, string> = {
 export const messages = {
 	mark: (id: StreamId) => marks[id] ?? id.charAt(0).toUpperCase(),
 	title: (city: string) => `${city} waste collection`,
+	appTitle: 'Waste collection',
+	appDescription:
+		'See which bins go out this week, look ahead at the pickup schedule and add it to your calendar.',
 	stream: (id: StreamId) => streams[id] ?? id,
 	useDarkTheme: 'Use dark theme',
 	useLightTheme: 'Use light theme',
@@ -82,6 +85,10 @@ export const messages = {
 	inexact: 'This is only an approximate position. Check the zone before using it.',
 	boundary: 'Homes near a zone boundary can differ. You can also choose below.',
 	addressNotFound: 'That address was not found.',
+	approximate: 'This is only an approximate position.',
+	noData: 'Collection data for this place is not available yet.',
+	requestData: 'Open an issue to request it',
+	noDataByHand: 'If your home is in a covered area, choose your zone below.',
 	outsideZones: 'That place is not in a collection zone. Choose your zone below.',
 	zonesFailed: 'Zone data did not load. Reload the page, or choose your zone below.',
 	searchFailed: 'The search did not work. Try again, or choose your zone below.',

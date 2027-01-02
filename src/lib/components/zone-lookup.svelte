@@ -2,7 +2,8 @@
 	import LocateFixed from '@lucide/svelte/icons/locate-fixed';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import type { City } from '#lib/cities/types.js';
-	import { findZone, withinBounds } from '#lib/core/geo.js';
+	import { ISSUES_URL } from '#lib/config.js';
+	import { findZone, withinPolygons } from '#lib/core/geo.js';
 	import { isCompleteZone } from '#lib/core/selection.js';
 	import type { Zone, ZoneOptions } from '#lib/core/types.js';
 	import { weekdayName } from '#lib/format.js';
@@ -29,24 +30,33 @@
 	let busy = $state(false);
 	let found = $state<{ zone: Zone; label?: string; exact: boolean }>();
 	let problem = $state<string>();
+	/** Set when the place was found outside the city. */
+	let uncovered = $state<{ label?: string; exact: boolean }>();
 
 	/** Runs one lookup. The result is only shown for confirmation, never applied. */
 	async function run(locate: () => Promise<Place | undefined>, failure: string) {
 		if (busy) return;
 		busy = true;
-		found = problem = undefined;
+		found = problem = uncovered = undefined;
 		try {
 			const place = await locate();
 			if (!place) {
 				problem = messages.addressNotFound;
 				return;
 			}
-			const areas = await lookup.areas[zoneSet]().catch(() => undefined);
-			if (!areas) {
+			const data = await Promise.all([lookup.boundary(), lookup.areas[zoneSet]()]).catch(
+				() => undefined
+			);
+			if (!data) {
 				problem = messages.zonesFailed;
 				return;
 			}
-			const zone = withinBounds(place, lookup.bounds) ? findZone(place, areas) : undefined;
+			const [boundary, areas] = data;
+			if (!withinPolygons(place, boundary)) {
+				uncovered = { label: place.label, exact: place.exact };
+				return;
+			}
+			const zone = findZone(place, areas);
 			if (zone && isCompleteZone(zone, options)) {
 				found = { zone, label: place.label, exact: place.exact };
 			} else {
@@ -62,7 +72,7 @@
 	function search(event: SubmitEvent) {
 		event.preventDefault();
 		if (!address.trim()) return;
-		run(() => geocode(address, lookup.bounds), messages.searchFailed);
+		run(() => geocode(address, lookup.bounds, lookup.country), messages.searchFailed);
 	}
 
 	function devicePosition() {
@@ -98,7 +108,7 @@
 				autocomplete="street-address"
 				required
 				bind:value={address}
-				oninput={() => (found = problem = undefined)}
+				oninput={() => (found = problem = uncovered = undefined)}
 			/>
 			<!-- aria-disabled, because a disabled button loses keyboard focus. -->
 			<Button type="submit" class="aria-disabled:opacity-50" aria-disabled={busy}>
@@ -122,6 +132,12 @@
 			<p>{messages.searching}</p>
 		{:else if problem}
 			<p>{problem}</p>
+		{:else if uncovered}
+			{#if uncovered.label}<p>{uncovered.label}</p>{/if}
+			<p>{messages.noData}</p>
+			{#if !uncovered.exact}<p>{messages.approximate}</p>{/if}
+			<a class="underline" href={ISSUES_URL} rel="external">{messages.requestData}</a>
+			<p>{messages.noDataByHand}</p>
 		{:else if found}
 			<div class="flex flex-col gap-2 rounded-lg border bg-muted p-3">
 				{#if found.label}<p>{found.label}</p>{/if}

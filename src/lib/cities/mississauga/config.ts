@@ -1,5 +1,5 @@
 import type { City } from '#lib/cities/types.js';
-import type { ZoneArea } from '#lib/core/geo.js';
+import type { Polygon, ZoneArea } from '#lib/core/geo.js';
 import { versions } from './schedule';
 
 export const mississauga: City = {
@@ -16,6 +16,8 @@ export const mississauga: City = {
 	},
 	lookup: {
 		bounds: [-79.82, 43.46, -79.52, 43.74],
+		country: 'ca',
+		boundary: () => import('./boundary.json').then((module) => module.default as Polygon[]),
 		areas: {
 			peel: () => import('./zones.json').then((module) => module.default as ZoneArea[])
 		}

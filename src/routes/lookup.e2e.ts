@@ -21,7 +21,7 @@ test('find the zone by address', async ({ page }) => {
 			address: { house_number: '100' }
 		}
 	]);
-	await page.goto('./mississauga');
+	await page.goto('./');
 
 	await page.getByLabel('Your address').fill('100 Example Road');
 	await page.getByRole('button', { name: 'Search' }).click();
@@ -34,7 +34,7 @@ test('find the zone by address', async ({ page }) => {
 
 test('find the zone by location', async ({ page, context }) => {
 	await context.grantPermissions(['geolocation']);
-	await page.goto('./mississauga');
+	await page.goto('./');
 
 	await page.getByRole('button', { name: 'Use my location' }).click();
 	await expect(page.getByText('Zone found: Monday, group A')).toBeVisible();
@@ -42,7 +42,7 @@ test('find the zone by location', async ({ page, context }) => {
 
 test('say when an address is not found', async ({ page }) => {
 	await mockSearch(page, []);
-	await page.goto('./mississauga');
+	await page.goto('./');
 
 	await page.getByLabel('Your address').fill('nowhere');
 	await page.getByRole('button', { name: 'Search' }).click();
@@ -50,7 +50,7 @@ test('say when an address is not found', async ({ page }) => {
 });
 
 async function search(page: Page) {
-	await page.goto('./mississauga');
+	await page.goto('./');
 	await page.getByLabel('Your address').fill('100 Example Road');
 	await page.getByRole('button', { name: 'Search' }).click();
 }
@@ -69,8 +69,19 @@ test('warn about an approximate match and drop it when the address changes', asy
 });
 
 test('reject a place outside the city', async ({ page }) => {
-	// In Brampton, which the Peel zone data also covers.
-	await mockSearch(page, [{ lat: '43.7600', lon: '-79.7600', display_name: 'Brampton' }]);
+	// Brampton City Hall: in the Peel zone data and the search box, but not the city.
+	await mockSearch(page, [{ lat: '43.6853', lon: '-79.7599', display_name: 'Brampton' }]);
+	await search(page);
+
+	await expect(
+		page.getByText('Collection data for this place is not available yet.')
+	).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Open an issue to request it' })).toBeVisible();
+});
+
+test('keep the zone message for a place in the city with no zone', async ({ page }) => {
+	// On the western edge, inside the outline but in no zone.
+	await mockSearch(page, [{ lat: '43.575', lon: '-79.795', display_name: 'Edge' }]);
 	await search(page);
 
 	await expect(page.getByText('That place is not in a collection zone.')).toBeVisible();
@@ -89,7 +100,7 @@ test.describe('without location permission', () => {
 	test.use({ permissions: [] });
 
 	test('say that the location is not available', async ({ page }) => {
-		await page.goto('./mississauga');
+		await page.goto('./');
 		await page.getByRole('button', { name: 'Use my location' }).click();
 
 		await expect(page.getByText('Your location is not available.')).toBeVisible({

@@ -54,7 +54,7 @@ A city is data in `src/lib/cities/<name>/config.ts`, typed as `City` in `src/lib
 - `versions`: schedules in date order. Each has `rules` (every N weeks from an `anchor` date, or explicit `dates`), `exceptions` for holidays, and a `zones` name.
 - `zoneSets`: the collection days and groups residents choose from, per `zones` name.
 - `colours` and `attribution`.
-- `lookup` (optional): search bounds and zone boundaries, to find a zone from an address or location. Address search uses [Nominatim](https://operations.osmfoundation.org/policies/nominatim/), which allows one request a second across the whole site. The app can only limit each browser tab, so change the provider in `src/lib/geocode.ts` if traffic grows.
+- `lookup` (optional): the city outline (`boundary`), zone boundaries (`areas`) `bounds` that address search tries first and the `country` it stays within, to find a zone from an address or location. Address search uses [Nominatim](https://operations.osmfoundation.org/policies/nominatim/), which allows one request a second across the whole site. The app can only limit each browser tab, so change the provider in `src/lib/geocode.ts` if traffic grows.
 
 Add it to `published` in `src/lib/cities/index.ts`, which `cities.spec.ts` checks. A new kind of stream also needs a name and a one-letter mark in `src/lib/messages.ts`.
 

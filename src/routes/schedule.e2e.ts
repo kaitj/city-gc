@@ -5,13 +5,15 @@ test.use({ timezoneId: 'America/Toronto' });
 test('choose a zone and see the schedule', async ({ page }) => {
 	await page.clock.setFixedTime(new Date('2026-12-29T12:00:00-05:00'));
 	await page.goto('./');
-	await expect(page).toHaveURL(/\/city-gc\/mississauga\/$/);
+	await expect(page).toHaveURL(/\/city-gc\/$/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Waste collection');
 
 	await page.getByRole('radio', { name: 'Monday' }).click();
 	await expect(page.getByRole('radio', { name: /Garbage on Mon, Jan 4.*Group A/ })).toBeVisible();
 	await page.getByRole('radio', { name: /Group A/ }).click();
 
 	await expect(page.getByRole('heading', { name: 'This week' })).toBeVisible();
+	await expect(page).toHaveURL(/\/city-gc\/mississauga\/$/);
 	await expect(page.getByText('Today, Tuesday, December 29')).toBeVisible();
 	await expect(page.getByText('Earlier this week')).toBeVisible();
 	await expect(page.getByText('Recycling moved from Mon, Dec 28')).toBeVisible();
@@ -32,11 +34,70 @@ test('choose a zone and see the schedule', async ({ page }) => {
 	await expect(page.getByText('Monday, group A')).toBeVisible();
 	await page.getByRole('button', { name: 'Change' }).click();
 	await expect(page.getByRole('heading', { name: 'Choose your collection zone' })).toBeFocused();
+	await expect(page).toHaveURL(/\/city-gc\/$/);
 
 	// Cancelling keeps the old choice.
 	await page.getByRole('button', { name: 'Cancel' }).click();
 	await expect(page.getByRole('heading', { name: 'This week' })).toBeFocused();
 	await expect(page.getByText('Monday, group A')).toBeVisible();
+	await expect(page).toHaveURL(/\/city-gc\/mississauga\/$/);
+
+	// A saved choice skips the selector.
+	await page.goto('./');
+	await expect(page).toHaveURL(/\/city-gc\/mississauga\/$/);
+});
+
+test('keeps the choice for the visit when storage is blocked', async ({ page }) => {
+	await page.clock.setFixedTime(new Date('2026-12-29T12:00:00-05:00'));
+	await page.addInitScript(() => {
+		Storage.prototype.getItem = Storage.prototype.setItem = () => {
+			throw new Error('blocked');
+		};
+	});
+	await page.goto('./');
+	await page.getByRole('radio', { name: 'Monday' }).click();
+	await page.getByRole('radio', { name: /Group A/ }).click();
+
+	await expect(page.getByRole('heading', { name: 'This week' })).toBeFocused();
+	await expect(page).toHaveURL(/\/city-gc\/mississauga\/$/);
+});
+
+test('sends a visit to the schedule with no choice to the selector', async ({ page }) => {
+	await page.goto('./mississauga/?from=a-link');
+
+	await expect(page).toHaveURL(/\/city-gc\/\?from=a-link$/);
+	await expect(page.getByRole('heading', { name: 'Choose your collection zone' })).toBeVisible();
+});
+
+test('adds no history entry after changing the zone', async ({ page }) => {
+	await page.goto('about:blank');
+	await page.goto('./');
+	await page.getByRole('radio', { name: 'Monday' }).click();
+	await page.getByRole('radio', { name: /Group A/ }).click();
+	await page.getByRole('button', { name: 'Change' }).click();
+	await page.getByRole('radio', { name: 'Tuesday' }).click();
+	await page.getByRole('radio', { name: /Group A/ }).click();
+	await expect(page.getByText('Tuesday, group A')).toBeVisible();
+
+	await page.goBack();
+	await expect(page).toHaveURL('about:blank');
+});
+
+test('keeps a new choice when storage stops taking writes', async ({ page }) => {
+	await page.goto('./');
+	await page.getByRole('radio', { name: 'Monday' }).click();
+	await page.getByRole('radio', { name: /Group A/ }).click();
+	await expect(page.getByText('Monday, group A')).toBeVisible();
+	await page.evaluate(() => {
+		Storage.prototype.setItem = () => {
+			throw new Error('full');
+		};
+	});
+
+	await page.getByRole('button', { name: 'Change' }).click();
+	await page.getByRole('radio', { name: 'Tuesday' }).click();
+	await page.getByRole('radio', { name: /Group A/ }).click();
+	await expect(page.getByText('Tuesday, group A')).toBeVisible();
 });
 
 test('see a year of pickups', async ({ page }) => {

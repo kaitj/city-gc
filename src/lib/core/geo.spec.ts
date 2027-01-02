@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { findZone, withinBounds, type ZoneArea } from './geo';
+import { findZone, withinPolygons, type ZoneArea } from './geo';
 
 const square = (x: number, y: number, size: number) => [
 	[x, y],
@@ -29,10 +29,20 @@ describe('findZone', () => {
 	});
 });
 
-describe('withinBounds', () => {
-	it('includes the edges and excludes the rest', () => {
-		expect(withinBounds({ lng: 0, lat: 1 }, [0, 0, 2, 2])).toBe(true);
-		expect(withinBounds({ lng: 3, lat: 1 }, [0, 0, 2, 2])).toBe(false);
-		expect(withinBounds({ lng: 1, lat: -1 }, [0, 0, 2, 2])).toBe(false);
+describe('withinPolygons', () => {
+	const square = [
+		[
+			[0, 0],
+			[2, 0],
+			[2, 2],
+			[0, 2],
+			[0, 0]
+		]
+	];
+
+	it('finds a point in any of the polygons', () => {
+		expect(withinPolygons({ lng: 1, lat: 1 }, [square])).toBe(true);
+		expect(withinPolygons({ lng: 3, lat: 1 }, [square])).toBe(false);
+		expect(withinPolygons({ lng: 1, lat: 1 }, [])).toBe(false);
 	});
 });

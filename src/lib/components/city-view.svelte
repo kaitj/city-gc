@@ -1,7 +1,17 @@
+<script module lang="ts">
+	// Both outlive one page, as the selector and the schedule are separate.
+	/** Choices that storage would not take, so they last for this visit. */
+	const remembered = new Map<string, string>();
+	/** Set when a control leads to another page, so that focus can follow. */
+	let focusAfterNavigation = false;
+</script>
+
 <script lang="ts">
-	import { onMount, tick } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
+	import { afterNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { page } from '$app/state';
 	import { hasCityChoice } from '#lib/cities/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Tabs from '#lib/components/ui/tabs/index.js';
@@ -19,7 +29,8 @@
 	import YearView from './year-view.svelte';
 	import ZonePicker from './zone-picker.svelte';
 
-	let { city }: { city: City } = $props();
+	/** `selector` is set on the zone selector, whose address does not name the city. */
+	let { city, selector = false }: { city: City; selector?: boolean } = $props();
 
 	// Unset until mounted: the prerendered page must not bake in the build date.
 	let today = $state<LocalDate>();
@@ -38,35 +49,97 @@
 	const missing = $derived(zoneSets.find((set) => !selection[set.zoneSet]));
 	const picking = $derived(zone ? zoneSets.find((set) => set.zoneSet === editing) : zoneSets[0]);
 	const validTo = $derived(getPublishedRange(city.versions).to);
+	// With one city the selector and the schedule are separate pages.
+	const leaving = $derived(
+		!hasCityChoice && today !== undefined && (selector ? !!zone && !picking : !zone)
+	);
 	// The same width as Tailwind's `md`, where the schedule moves into a second column.
 	const twoColumns = new MediaQuery('min-width: 48rem');
 
 	onMount(() => {
 		const refresh = () => (today = todayIn(city.timeZone));
 		refresh();
+		let saved: string | null = null;
 		try {
-			selection = parseSelection(localStorage.getItem(storageKey), city.zoneSets);
+			saved = localStorage.getItem(storageKey);
 		} catch {
 			// Storage can be blocked. The choice then lasts for this visit.
 		}
+		selection = parseSelection(remembered.get(storageKey) ?? saved, city.zoneSets);
 		// For a page left open past midnight.
 		const timer = setInterval(refresh, 60_000);
 		return () => clearInterval(timer);
 	});
 
+	function cityPage() {
+		return `${resolve('/[city]', { city: city.id })}/`;
+	}
+
+	function focusContent() {
+		main?.querySelector<HTMLElement>('[data-focus]')?.focus();
+	}
+
+	/** Set once the router can navigate and `editing` is known. */
+	let ready = $state(false);
+	/** Stops a second navigation while one is under way. */
+	let moving = false;
+
+	afterNavigate(async () => {
+		editing = page.state.editing;
+		ready = true;
+		if (focusAfterNavigation && !leaving) {
+			focusAfterNavigation = false;
+			await tick();
+			focusContent();
+		}
+	});
+
+	// Not tied to navigation: the date can change the zone set while a page is open.
+	$effect(() => {
+		if (!ready || !leaving || moving) return;
+		moving = true;
+		untrack(() => {
+			const to = selector ? cityPage() : resolve('/');
+			goto(to + location.search + location.hash, { replaceState: true });
+		});
+	});
+
 	/** Opens or closes the picker, and moves focus to what replaced the used control. */
 	async function show(zoneSet: string | undefined) {
-		editing = zoneSet;
-		await tick();
-		main?.querySelector<HTMLElement>('[data-focus]')?.focus();
+		// With a choice of city, the picker opens in place.
+		if (hasCityChoice) {
+			editing = zoneSet;
+			await tick();
+			focusContent();
+			return;
+		}
+		// Already on the selector, moving between zone sets.
+		if (selector && zoneSet) {
+			editing = zoneSet;
+			return;
+		}
+		moving = true;
+		focusAfterNavigation = true;
+		if (zoneSet) {
+			// From the schedule to the selector.
+			await goto(resolve('/'), { state: { editing: zoneSet } });
+		} else if (page.state.editing) {
+			// The schedule is the previous history entry, so do not add another.
+			history.back();
+		} else {
+			// A first visit to the selector.
+			await goto(cityPage(), { replaceState: true });
+		}
 	}
 
 	function choose(zoneSet: string, chosen: Zone) {
 		selection = { ...selection, [zoneSet]: chosen };
+		const value = JSON.stringify(selection);
 		try {
-			localStorage.setItem(storageKey, JSON.stringify(selection));
+			localStorage.setItem(storageKey, value);
+			remembered.delete(storageKey);
 		} catch {
-			// As above.
+			remembered.set(storageKey, value);
 		}
 		show(undefined);
 	}
@@ -75,13 +148,15 @@
 <svelte:document onvisibilitychange={() => (today = todayIn(city.timeZone))} />
 
 <main bind:this={main} class="page-width flex flex-col gap-4 p-4">
-	<h1 class="text-center text-2xl font-bold">{messages.title(city.name)}</h1>
+	<h1 class="text-center text-2xl font-bold">
+		{selector ? messages.appTitle : messages.title(city.name)}
+	</h1>
 	{#if hasCityChoice}
 		<a class="self-center text-sm underline" href={resolve('/')}>{messages.changeCity}</a>
 	{/if}
 	<noscript><p>{messages.needsScript}</p></noscript>
 
-	{#if today}
+	{#if today && !leaving}
 		{#if picking}
 			<div class="mx-auto w-full max-w-xl">
 				{#key picking.zoneSet}
